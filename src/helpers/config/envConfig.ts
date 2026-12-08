@@ -1,19 +1,7 @@
-export const getBaseUrl = () => {
-  return process.env.NEXT_PUBLIC_BASE_API;
-};
+/** Server-only API base URL. The browser never calls the API directly (ADR-002, ADR-004). */
+export const getApiBaseUrl = () => process.env.API_BASE_URL ?? "";
 
-export const getServerUrl = () => {
-  return process.env.NEXT_PUBLIC_SERVER_API;
-};
+/** True while the backend is not built yet: fetchWithAuth answers from the in-memory mock API (src/lib/mock-api). */
+export const isMockApi = () => process.env.MOCK_API === "true" || !process.env.API_BASE_URL;
 
-// Public site origin (no trailing slash) — used for canonical URLs, sitemap,
-// robots, Open Graph and JSON-LD. Set NEXT_PUBLIC_SITE_URL to the production
-// domain before deploying; falls back to localhost in development.
-export const getSiteUrl = () => {
-  const url = process.env.NEXT_PUBLIC_SITE_URL || "https://beyondstyles.co.uk";
-  return url.replace(/\/$/, "");
-};
-
-export const mapsApiKey = () => {
-  return process.env.NEXT_PUBLIC_GOOGLE_MAP_API_KEY;
-};
+export const showDemoCredentials = () => process.env.NEXT_PUBLIC_SHOW_DEMO_CREDS === "true";

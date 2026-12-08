@@ -1,21 +1,28 @@
-import { cn } from '@/lib/utils';
-
+import { cn } from "@/lib/utils";
 
 interface PageWraperProps {
-    className?: string;
-    title: string;
-    children: React.ReactNode;
+  title: string;
+  description?: React.ReactNode;
+  /** Right-aligned page actions (primary button, range control). */
+  actions?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
 }
 
-const PageWraper: React.FC<PageWraperProps> = ({ className, title, children }) => {
-    return (
-        <section className={cn("space-y-5 min-h-screen p-10", className)}>
-            <div>
-                <h1 className='text-2xl lg:text-3xl font-bold text-foreground'>{title}</h1>
-            </div>
-            {children}
-        </section>
-    );
+/** Page shell: serif title, one-line description and actions, then the page content on a 20px grid. */
+const PageWraper: React.FC<PageWraperProps> = ({ title, description, actions, className, children }) => {
+  return (
+    <section className={cn("page", className)} aria-labelledby="page-title">
+      <div className="ph">
+        <div>
+          <h1 id="page-title">{title}</h1>
+          {description && <p>{description}</p>}
+        </div>
+        {actions && <div className="acts">{actions}</div>}
+      </div>
+      {children}
+    </section>
+  );
 };
 
 export default PageWraper;

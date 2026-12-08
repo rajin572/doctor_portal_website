@@ -1,56 +1,68 @@
-import { getAuthToken } from "./getAuthToken";
-import { getBaseUrl } from "@/helpers/config/envConfig";
+import "server-only";
+import { cookies } from "next/headers";
+import { AUTH_COOKIE } from "./authCookie";
+import { getApiBaseUrl, isMockApi } from "@/helpers/config/envConfig";
+import type { IApiResponse } from "@/types";
 
-// Custom fetch wrapper to handle Authorization token injection and refresh
-const baseUrl = getBaseUrl();
-export const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-    try {
-        const accessToken = await getAuthToken();
+type Query = Record<string, string | number | boolean | null | undefined>;
 
-        // Add the Authorization header only when a token exists
-        const headers = {
-            ...options.headers,
-            ...(accessToken ? { Authorization: `${accessToken}` } : {}),
-        };
+export interface FetchOptions {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  query?: Query;
+  body?: unknown;
+  tags?: string[];
+  headers?: Record<string, string>;
+  /** Send this token instead of the cookie (login has none yet). */
+  token?: string | null;
+}
 
+export const buildQuery = (query?: Query): string => {
+  if (!query) return "";
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === "") continue;
+    params.set(key, String(value));
+  }
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+};
 
-        // Make the request
-        //* Right now I make it const but when I use refresh token it will be changed to let
-        const response = await fetch(baseUrl + url, {
-            ...options,
-            headers,
-        });
+const networkError = <T,>(): IApiResponse<T> => ({
+  success: false,
+  status: 503,
+  message: "The server didn't respond. Nothing was changed.",
+  data: null as T,
+});
 
-        // Check if the access token expired (401 Unauthorized)
-        // if (response.status === 401) {
-        //   // Attempt to refresh the token
-        //   const refreshResponse = await fetch(`${baseUrl}/refresh-token`, {
-        //     method: "POST",
-        //     credentials: "same-origin", // Make sure cookies are sent
-        //   });
+/**
+ * Server-side fetch to the Express API. Reads the token from the httpOnly cookie and sends it as
+ * `Authorization`. Never throws for API errors: returns the envelope with `status`, so callers and
+ * tryCatchWrapper can show the API message.
+ */
+export const fetchWithAuth = async <T,>(path: string, options: FetchOptions = {}): Promise<IApiResponse<T>> => {
+  const { method = "GET", query, body, tags, headers = {} } = options;
+  const token = options.token !== undefined ? options.token : (await cookies()).get(AUTH_COOKIE)?.value;
 
-        //   if (refreshResponse.ok) {
-        //     const { accessToken: newAccessToken } = await refreshResponse.json();
+  if (isMockApi()) {
+    const { handleMockRequest } = await import("./mock-api/router");
+    return handleMockRequest<T>({ method, path, query: query ?? {}, body, token: token ?? null });
+  }
 
-        //     // Save the new access token in cookies (make sure to use HttpOnly cookies for security)
-        //     document.cookie = `accessToken=${newAccessToken}; Path=/; HttpOnly; Secure; SameSite=Strict`;
-
-        //     // Retry the original request with the new token
-        //     response = await fetch(url, {
-        //       ...options,
-        //       headers: {
-        //         ...headers,
-        //         Authorization: `Bearer ${newAccessToken}`,
-        //       },
-        //     });
-        //   } else {
-        //     // Handle refresh failure (e.g., redirect to login page)
-        //     window.location.href = "sign-in"; // Redirect to login
-        //   }
-        // }
-
-        return response; // Return the response
-    } catch (error) {
-        throw error;
-    }
+  try {
+    const response = await fetch(`${getApiBaseUrl()}${path}${buildQuery(query)}`, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: token } : {}),
+        ...headers,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      next: tags ? { tags } : undefined,
+    });
+    const json = (await response.json().catch(() => null)) as IApiResponse<T> | null;
+    if (!json) return { ...networkError<T>(), status: response.status };
+    return { ...json, status: response.status };
+  } catch {
+    return networkError<T>();
+  }
 };

@@ -1,92 +1,66 @@
 "use client";
+
 import { ChevronsUpDown, LogOut } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "../ui/sidebar";
-import { IJwtPayload } from "@/types";
-import Cookies from "js-cookie";
-import { getServerUrl } from "@/helpers/config/envConfig";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AvatarMonogram } from "@/components/ui/avatar";
+import { logout } from "@/service/AuthService/AuthServiceAPi";
+import type { ShellUser } from "./ShellContext";
 
+const MENU_CLASS = "pop min-w-[228px] rounded-[12px] border border-line-color bg-primary-color p-1 shadow-[var(--shadow-overlay)] ring-0";
 
+const MenuBody = ({ user }: { user: ShellUser }) => (
+  <>
+    <div className="grid px-2.5 pt-2 pb-2.5 leading-[1.35]">
+      <b className="font-medium">{user.fullName}</b>
+      <span className="muted text-[12.5px]">{user.email}</span>
+    </div>
+    <DropdownMenuSeparator className="sep" />
+    <DropdownMenuItem className="opt" onClick={() => logout()}>
+      <LogOut size={15} aria-hidden="true" />
+      Log out
+    </DropdownMenuItem>
+  </>
+);
 
-export function NavUser({ user }: { user: IJwtPayload | null }) {
-  const serverUrl = getServerUrl();
-  const { isMobile } = useSidebar();
-  const avatarFallback = user?.fullName
-    ?.split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2) ?? "?";
-
-  const handleLogout = () => {
-    Cookies.remove("yatos_main_accessToken");
-    window.location.reload();
-  };
+/** Account menu in the sidebar footer (desktop): opens upward; logout clears the httpOnly cookie on the server. */
+export function NavUser({ user }: { user: ShellUser }) {
   return (
-    <>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <SidebarMenuButton
-                  size="lg"
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                />
-              }
-            >
-              <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarImage src={user?.profileImage ? serverUrl + user?.profileImage : undefined} alt={user?.fullName} />
-                <AvatarFallback className="rounded-lg">{avatarFallback}</AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 text-start text-sm leading-tight">
-                <span className="truncate font-semibold">{user?.fullName}</span>
-                <span className="truncate text-xs">{user?.email}</span>
-              </div>
-              <ChevronsUpDown className="ms-auto size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-              side={isMobile ? "bottom" : "right"}
-              align="end"
-              sideOffset={4}
-            >
-              <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-                  <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarImage src={user?.profileImage ? serverUrl + user?.profileImage : undefined} alt={user?.fullName} />
-                    <AvatarFallback className="rounded-lg">{avatarFallback}</AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-start text-sm leading-tight">
-                    <span className="truncate font-semibold">{user?.fullName}</span>
-                    <span className="truncate text-xs">{user?.email}</span>
-                  </div>
-                </div>
-              </DropdownMenuLabel>
-
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" className="cursor-pointer" onClick={handleLogout}>
-                <LogOut />
-                Sign out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    </>
+    <div className="side-foot">
+      <DropdownMenu>
+        <DropdownMenuTrigger className="av-btn" aria-label="Account menu">
+          <AvatarMonogram name={user.fullName} size="sm" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="right" align="end" className={MENU_CLASS}>
+          <MenuBody user={user} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <span className="who-av"><AvatarMonogram name={user.fullName} size="sm" /></span>
+      <div className="who">
+        <b>{user.fullName}</b>
+        <span>{user.email}</span>
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger className="side-btn" aria-label="Account menu">
+          <ChevronsUpDown size={16} aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="start" className={MENU_CLASS}>
+          <MenuBody user={user} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
 
+/** Avatar button in the mobile top bar. */
+export function MobileAccountMenu({ user }: { user: ShellUser }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="tap" aria-label="Account menu">
+        <AvatarMonogram name={user.fullName} size="sm" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className={`${MENU_CLASS} min-w-[240px]`}>
+        <MenuBody user={user} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

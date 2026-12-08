@@ -1,6 +1,7 @@
 import * as React from "react"
 
-const MOBILE_BREAKPOINT = 1024
+/** Phone layout below 768px (design: drawers, bottom sheets, list cards). */
+const MOBILE_BREAKPOINT = 768
 
 function subscribe(callback: () => void) {
   const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)

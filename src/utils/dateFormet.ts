@@ -1,34 +1,28 @@
 import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
 
-export const formatDateTime = (date: string | Date | undefined): string => {
-  // date is less than 1min ago, return "just now"
-  // date is less than 1 hour ago, return "x minutes ago"
-  // date is less than 1 day ago, return "HH:mm"
-  // date is greater than 1 day ago, return "DD / MM / YYYY"
-  const now = dayjs();
-  const messageDate = dayjs(date);
+dayjs.extend(utc);
 
-  if (now.diff(messageDate, "minute") < 1) return "just now";
-  if (now.diff(messageDate, "hour") < 1)
-    return `${now.diff(messageDate, "minute")} minutes ago`;
-  if (now.diff(messageDate, "day") < 1) return messageDate.format("HH:mm");
-  return messageDate.format("DD - MMM - YYYY"); // Fixed: used "DD / MM / YYYY"
-};
+type DateInput = string | Date | undefined | null;
 
-export const formatDate = (date: string | Date | undefined): string => {
-  const messageDate = dayjs(date);
+/** Product date format: 03 Dec 2026 (always in Geist with tabular figures). Dates are calendar dates, read in UTC. */
+export const formatDate = (date: DateInput): string => (date ? dayjs.utc(date).format("DD MMM YYYY") : "");
 
-  return messageDate.format("DD / MM / YYYY"); // Fixed: used "DD / MM / YYYY"
-};
+/** Short form for charts and cards: 03 Dec */
+export const formatShort = (date: DateInput): string => (date ? dayjs.utc(date).format("DD MMM") : "");
 
-export const formetDateAndTime = (date: string | Date | undefined): string => {
-  const messageDate = dayjs(date);
+/** Top bar date: Tuesday, 08 Dec 2026 */
+export const formatToday = (date: Date = new Date()): string => dayjs(date).format("dddd, DD MMM YYYY");
 
-  return messageDate.format("DD / MM / YYYY HH:mm"); // Fixed: used "DD / MM / YYYY"
-};
+export const formatDateTime = (date: DateInput): string => (date ? dayjs(date).format("DD MMM YYYY, HH:mm") : "");
 
-export const formetTime = (date: string | Date | undefined): string => {
-  const messageDate = dayjs(date);
+export const formetTime = (date: DateInput): string => (date ? dayjs(date).format("HH:mm") : "");
 
-  return messageDate.format("HH:mm"); // 24-hour format
-};
+/** yyyy-mm-dd for inputs and API query strings. */
+export const toIsoDate = (date: Date): string => dayjs(date).format("YYYY-MM-DD");
+
+export const ageFromDob = (dob: DateInput): number => (dob ? dayjs().diff(dayjs.utc(dob), "year") : 0);
+
+export const formatNumber = (n: number): string => n.toLocaleString("en-US");
+
+export const formatPct = (n: number): string => `${Math.abs(n).toFixed(1)}%`;

@@ -1,94 +1,65 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Bell,
-  Compass,
-  Home,
-  MessageCircle,
-  Plus,
-  Store,
-  User,
-} from "lucide-react";
-import { AllImages } from "../../../public/images/AllImages";
-import {
-  Sidebar as SidebarPrimitive,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
+import { Activity, LayoutDashboard, Stethoscope, Users, X } from "lucide-react";
+import { Sidebar as SidebarPrimitive, useSidebar } from "@/components/ui/sidebar";
+import { NavUser } from "./nav-user";
+import type { ShellUser } from "./ShellContext";
+import { formatNumber } from "@/utils/dateFormet";
 
-const NAV_ITEMS = [
-  { label: "Home", href: "/", icon: Home },
-  { label: "Explore", href: "/explore", icon: Compass },
-  { label: "Marketplace", href: "/marketplace", icon: Store },
-  { label: "Chat", href: "/chat", icon: MessageCircle },
-  { label: "Notifications", href: "/notifications", icon: Bell },
-  { label: "Profile", href: "/profile", icon: User },
-] as const;
+const NAV = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, count: undefined as keyof Counts | undefined },
+  { href: "/doctors", label: "Doctors", icon: Stethoscope, count: "doctors" as const },
+  { href: "/patients", label: "Patients", icon: Users, count: "patients" as const },
+];
 
-export function Sidebar() {
+interface Counts {
+  doctors: number;
+  patients: number;
+}
+
+/** Deep ink-teal sidebar with live counts. 240px, icon rail at 64px, drawer below 768px (shadcn Sidebar). */
+export function Sidebar({ user, counts }: { user: ShellUser | null; counts: Counts | null }) {
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   return (
-    <SidebarPrimitive collapsible="icon">
-      <SidebarHeader className="items-center py-4">
-        <Link href="/" className="flex items-center justify-center">
-          <Image
-            src={AllImages.logo}
-            alt="eKayzone"
-            className="h-auto w-[90%] group-data-[collapsible=icon]:hidden"
-            priority
-          />
-          <Image
-            src={AllImages.logoIcon}
-            alt="eKayzone"
-            className="hidden h-auto w-7 shrink-0 group-data-[collapsible=icon]:block"
-            priority
-          />
-        </Link>
-      </SidebarHeader>
-
-      <SidebarContent className="px-2">
-        <SidebarMenu className="gap-1.5">
-          {NAV_ITEMS.map(({ label, href, icon: Icon }) => {
-            const isActive = pathname === href;
+    <SidebarPrimitive collapsible="icon" className="border-r-0" style={{ "--sidebar": "#0e3b38" } as React.CSSProperties}>
+      <aside className="side" aria-label="Main navigation">
+        <div className="brand" style={isMobile ? { justifyContent: "space-between" } : undefined}>
+          <Link href="/dashboard" className="flex items-center gap-2.5" onClick={() => setOpenMobile(false)}>
+            <span className="brand-mark"><Activity size={16} aria-hidden="true" /></span>
+            <span className="brand-name">Doctor Tracker</span>
+          </Link>
+          {isMobile && (
+            <button type="button" className="side-btn" style={{ width: 44, height: 44 }} aria-label="Close navigation" onClick={() => setOpenMobile(false)}>
+              <X size={20} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <nav className="nav" aria-label="Sections">
+          {NAV.map(({ href, label, icon: Icon, count }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            const value = count && counts ? formatNumber(counts[count]) : undefined;
             return (
-              <SidebarMenuItem key={label}>
-                <SidebarMenuButton
-                  render={<Link href={href} />}
-                  isActive={isActive}
-                  tooltip={label}
-                  size="lg"
-                  className="gap-3 rounded-xl px-4 text-[15px] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-full [&_svg]:size-5"
-                >
-                  <Icon strokeWidth={isActive ? 2.5 : 2} />
-                  <span
-                    className={`group-data-[collapsible=icon]:hidden ${isActive ? "font-semibold" : "font-medium"}`}
-                  >
-                    {label}
-                  </span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                title={value ? `${label}, ${value}` : label}
+                onClick={() => setOpenMobile(false)}
+                style={isMobile ? { height: 48 } : undefined}
+              >
+                <Icon size={isMobile ? 18 : 16} aria-hidden="true" />
+                <span className="nav-l">{label}</span>
+                {value && <span className="count">{value}</span>}
+              </Link>
             );
           })}
-        </SidebarMenu>
-      </SidebarContent>
-
-      <SidebarFooter className="pb-4">
-        <button
-          type="button"
-          className="flex items-center justify-center gap-2 rounded-xl bg-secondary-color px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-secondary-color/90 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:rounded-md group-data-[collapsible=icon]:p-0"
-        >
-          <Plus className="hidden size-4 group-data-[collapsible=icon]:block" />
-          <span className="group-data-[collapsible=icon]:hidden">Create</span>
-        </button>
-      </SidebarFooter>
+        </nav>
+        {user && <NavUser user={user} />}
+      </aside>
     </SidebarPrimitive>
   );
 }

@@ -4,6 +4,7 @@ import * as React from "react"
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
 
 import { cn } from "@/lib/utils"
+import { getAvatar, getAvatarTint } from "@/utils/getAvatar"
 
 function Avatar({
   className,
@@ -107,3 +108,20 @@ export {
   AvatarGroupCount,
   AvatarBadge,
 }
+
+/** Square monogram in the display serif (design: no pastel circles). Tint is stable per name. */
+function AvatarMonogram({ name, size = "default", className }: { name: string; size?: "default" | "sm" | "lg"; className?: string }) {
+  const initials = getAvatar(name)
+  const [bg, fg] = getAvatarTint(name)
+  return (
+    <span
+      className={cn("av", size === "sm" && "sm", size === "lg" && "lg", className)}
+      style={{ background: bg, color: fg }}
+      aria-hidden="true"
+    >
+      {initials}
+    </span>
+  )
+}
+
+export { AvatarMonogram }

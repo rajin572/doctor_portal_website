@@ -1,9 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { toast } from "sonner";
 
 interface TryCatchWrapperOptions {
-  body?: any;
-  params?: any;
+  body?: unknown;
+  params?: unknown;
 }
 
 interface TryCatchConfig {
@@ -12,108 +11,65 @@ interface TryCatchConfig {
   setError?: (error: string | null) => void;
   toastLoadingMessage?: string;
   toastSuccessMessage?: string;
+  toastSuccessDescription?: string;
   toastErrorMessage?: string;
+  /** Follow-up link on the success toast, e.g. "View unassigned". */
+  toastAction?: { label: string; onClick: () => void };
 }
 
-const tryCatchWrapper = async (
-  asyncFunction: any,
-  reqData?: TryCatchWrapperOptions,
-  config: TryCatchConfig = {
-    showToast: true,
-  },
-) => {
+type Result = { success: boolean; message?: string; status?: number; [key: string]: unknown };
+
+/**
+ * Runs a server action / mutation and drives the toast: loading → success (5s) or error (8s), in place.
+ * Never throws; returns the action's result or `{ success: false, message }`.
+ */
+const tryCatchWrapper = async <Req extends TryCatchWrapperOptions, R extends Result>(
+  asyncFunction: (req: Req) => Promise<R>,
+  reqData: Req = {} as Req,
+  config: TryCatchConfig = {}
+): Promise<R | (Result & { success: false })> => {
   const {
     showToast = true,
     setLoading,
     setError,
-    toastLoadingMessage = "Processing...",
+    toastLoadingMessage = "Saving…",
     toastSuccessMessage,
-    toastErrorMessage = "Something went wrong! Please try again.",
+    toastSuccessDescription,
+    toastErrorMessage = "Something didn't go through. Nothing was changed.",
+    toastAction,
   } = config;
 
-  // Set loading state
   setLoading?.(true);
-
-  // Show loading toast only if showToast is true
-  const toastId = showToast
-    ? toast.loading(toastLoadingMessage, {
-        duration: 2000,
-      })
-    : undefined;
+  const toastId = showToast ? toast.loading(toastLoadingMessage, { duration: Infinity }) : undefined;
 
   try {
-    // Build request object
-    let req: any = {};
+    const res = await asyncFunction(reqData);
 
-    if (reqData?.body && reqData?.params) {
-      req = { body: reqData.body, params: reqData.params };
-    } else if (reqData?.body) {
-      req = { body: reqData.body };
-    } else if (reqData?.params) {
-      req = { params: reqData.params };
+    if (!res?.success) {
+      const message = res?.message || toastErrorMessage;
+      setError?.(message);
+      if (showToast) toast.error(message, { id: toastId, duration: 8000 });
+      setLoading?.(false);
+      return res ?? { success: false, message };
     }
 
-    const res = await asyncFunction(req);
-
-    if (!res.success) {
-      console.log(res);
-      // setError?.(res.message);
-      throw new Error(res.message);
-    } else {
-      // Show success toast only if showToast is true
-      if (showToast) {
-        if (toastSuccessMessage) {
-          toast.success(toastSuccessMessage, {
-            id: toastId,
-            duration: 2000,
-          });
-        } else {
-          toast.success(res.message, {
-            id: toastId,
-            duration: 2000,
-          });
-        }
-      }
+    if (showToast) {
+      toast.success(toastSuccessMessage ?? res.message ?? "Saved", {
+        id: toastId,
+        duration: 5000,
+        description: toastSuccessDescription,
+        action: toastAction ? { label: toastAction.label, onClick: toastAction.onClick } : undefined,
+      });
     }
-
     setLoading?.(false);
     setError?.(null);
     return res;
-  } catch (error: any) {
-    console.log(error);
-
-    const errorMessage =
-      error?.data?.message || error?.message || error?.error || "";
-
-    let displayError = toastErrorMessage;
-
-    // Check if error is related to file size/body limit
-    if (
-      errorMessage.toLowerCase().includes("body size") ||
-      errorMessage.toLowerCase().includes("exceeded") ||
-      errorMessage.toLowerCase().includes("10mb") ||
-      errorMessage.toLowerCase().includes("body limit") ||
-      errorMessage.toLowerCase().includes("unexpected end of form") ||
-      errorMessage.toLowerCase().includes("too large")
-    ) {
-      displayError =
-        "File size exceeded! Maximum upload size is 500MB. Please upload smaller files.";
-    } else if (errorMessage) {
-      displayError = errorMessage;
-    }
-
-    // Show error toast only if showToast is true
-    setError?.(displayError);
-
-    if (showToast) {
-      toast.error(displayError, {
-        id: toastId,
-        duration: 3000, // Increased duration for file size errors
-      });
-    }
-
+  } catch (error) {
+    const message = error instanceof Error && error.message ? error.message : toastErrorMessage;
+    setError?.(message);
+    if (showToast) toast.error(toastErrorMessage, { id: toastId, duration: 8000, description: "The server didn't respond." });
     setLoading?.(false);
-    return { success: false, message: displayError };
+    return { success: false, message };
   }
 };
 

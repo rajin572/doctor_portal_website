@@ -1,0 +1,45 @@
+import { Activity } from "lucide-react";
+
+/** ECG trace on chart-paper grid: the one picture in the product. A highlight runs the trace every 2.4s (static under reduced motion). */
+const ecgPath = (w: number, h: number, beat: number) => {
+  const base = h * 0.55;
+  let d = `M0 ${base}`;
+  for (let x = 0; x < w; x += beat) {
+    d += ` L${x + 40} ${base} Q${x + 50} ${base - 10} ${x + 60} ${base} L${x + 72} ${base} L${x + 77} ${base + 10} L${x + 84} ${h * 0.06} L${x + 92} ${base + 34} L${x + 98} ${base} L${x + 122} ${base} Q${x + 138} ${base - 22} ${x + 154} ${base} L${x + beat} ${base}`;
+  }
+  return d;
+};
+
+export default function LoginArt() {
+  const w = 760, h = 220, beat = 190;
+  const d = ecgPath(w * 1.5, h, beat);
+  return (
+    <div className="lg-art">
+      <div className="brand">
+        <span className="brand-mark"><Activity size={16} aria-hidden="true" /></span>
+        <span>Doctor Tracker</span>
+      </div>
+      <svg className="ecg" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+        <path d={d} fill="none" stroke="#8fb0ab" strokeOpacity=".55" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <path
+          className="ecg-run"
+          d={d}
+          fill="none"
+          stroke="#f6f4ef"
+          strokeWidth="2.25"
+          strokeLinejoin="round"
+          strokeDasharray={`${beat * 1.15} ${w * 3}`}
+          style={{ ["--ecg-from" as string]: `${beat * 1.15}`, ["--ecg-to" as string]: `${-w * 1.2}` } as React.CSSProperties}
+          strokeDashoffset={-beat * 2.6}
+        />
+      </svg>
+      <div className="lg-copy">
+        <h2>Every doctor, every patient, one record.</h2>
+        <div className="foot">
+          <span>Admin portal</span>
+          <span>Access is limited to clinic administrators</span>
+        </div>
+      </div>
+    </div>
+  );
+}

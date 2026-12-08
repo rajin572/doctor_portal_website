@@ -1,89 +1,164 @@
-import React from "react";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "../../select";
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, ChevronUp, Search } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
+import { POP_CLASS } from "../popClass";
+import { cn } from "@/lib/utils";
 
 export interface FilterOption {
-    value: string;
-    label: string;
+  value: string;
+  label: React.ReactNode;
+  /** Plain text for search highlighting and the trigger. */
+  text?: string;
+  /** Right-aligned hint (e.g. specialization). */
+  hint?: React.ReactNode;
+}
+
+interface SearchableConfig {
+  /** Server lookup (debounced 300ms); return at most ~20 options. */
+  onSearch: (query: string) => Promise<FilterOption[]>;
+  /** Always listed first, above the results (e.g. "Unassigned"). */
+  pinned?: FilterOption[];
+  footer?: (count: number, query: string) => React.ReactNode;
+  placeholder?: string;
 }
 
 interface ReuseFilterSelectProps {
-    options: FilterOption[];
-    value?: string;
-    onChange: (value: string) => void;
-    placeholder?: string;
-    label?: string;
-    className?: string;
-    triggerClassName?: string;
-    disabled?: boolean;
-    allowClear?: boolean;
-    onClear?: () => void;
+  label: string;
+  value?: string;
+  /** Text shown in the trigger for the current value when it isn't in `options` (searchable mode). */
+  valueLabel?: string;
+  onChange: (value: string | undefined) => void;
+  options?: FilterOption[];
+  icon?: React.ReactNode;
+  allowClear?: boolean;
+  searchable?: SearchableConfig;
+  className?: string;
+  width?: number;
+  align?: "start" | "end";
 }
 
-const ReuseFilterSelect: React.FC<ReuseFilterSelectProps> = ({
-    options,
-    value,
-    onChange,
-    placeholder = "Select filter",
-    label,
-    className = "",
-    triggerClassName = "",
-    disabled = false,
-    allowClear = false,
-    onClear,
-}) => {
-    const handleValueChange = (newValue: string | null) => {
-        if (newValue === null) {
-            if (allowClear && onClear) {
-                onClear();
-            }
-            return;
-        }
-        if (newValue === "__clear__" && allowClear && onClear) {
-            onClear();
-            return;
-        }
-        onChange(newValue);
-    };
+const highlight = (text: string, q: string) => {
+  if (!q) return text;
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return text;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark>{text.slice(i, i + q.length)}</mark>
+      {text.slice(i + q.length)}
+    </>
+  );
+};
 
-    return (
-        <div className={`flex flex-col gap-2 ${className}`}>
-            {label && (
-                <label className="text-sm font-medium text-primary-color!">{label}</label>
-            )}
-            <Select
-                value={value}
-                onValueChange={handleValueChange}
-                disabled={disabled}
-            >
-                <SelectTrigger
-                    className={`border-secondary-color! bg-secondary-color! text-primary-color! outline-none! shadow-none! ring-0! text-base min-w-37.5  ${triggerClassName}`}
-                >
-                    <SelectValue className="text-primary-color!" placeholder={placeholder} />
-                </SelectTrigger>
-                <SelectContent>
-                    {allowClear && value && (
-                        <>
-                            <SelectItem value="__clear__" className="text-primary-color! italic">
-                                Clear selection
-                            </SelectItem>
-                            <div className="border-t my-1 text-primary-color!" />
-                        </>
-                    )}
-                    {options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+/** Outline filter button; tinted teal when set. Opens a list, or a search box backed by a server action. */
+const ReuseFilterSelect: React.FC<ReuseFilterSelectProps> = ({ label, value, valueLabel, onChange, options = [], icon, allowClear = true, searchable, className, width = 260, align = "start" }) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<FilterOption[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [active, setActive] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reqId = useRef(0);
+
+  useEffect(() => {
+    if (!open || !searchable) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const id = ++reqId.current;
+      setLoading(true);
+      const list = await searchable.onSearch(query.trim());
+      if (id === reqId.current) {
+        setResults(list);
+        setLoading(false);
+        setActive(0);
+      }
+    }, query ? 300 : 0);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [open, query, searchable]);
+
+  const list = useMemo(() => (searchable ? [...(searchable.pinned ?? []), ...(results ?? [])] : options), [searchable, results, options]);
+  const current = [...options, ...(searchable?.pinned ?? []), ...(results ?? [])].find((o) => o.value === value);
+  const shown = current ? current.text ?? (typeof current.label === "string" ? current.label : valueLabel) : valueLabel;
+  const isSet = value !== undefined && value !== "";
+
+  const choose = (v: string | undefined) => {
+    setOpen(false);
+    setQuery("");
+    onChange(v);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(list.length - 1, a + 1)); }
+    if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+    if (e.key === "Enter" && list[active]) { e.preventDefault(); choose(list[active].value); }
+  };
+
+  return (
+    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }}>
+      <PopoverTrigger className={cn("fsel", isSet && "set", className)} aria-haspopup="listbox">
+        {icon}
+        {isSet ? (
+          <>
+            <span className="l">{label}</span>
+            <span className="max-w-[180px] overflow-hidden text-ellipsis">{shown ?? value}</span>
+          </>
+        ) : (
+          <span>{label}</span>
+        )}
+        {open ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+      </PopoverTrigger>
+      <PopoverContent className={POP_CLASS} style={{ width }} align={align} sideOffset={6}>
+        {searchable && (
+          <div className="psearch">
+            <Search size={15} aria-hidden="true" />
+            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} placeholder={searchable.placeholder ?? "Search"} aria-label={`Search ${label.toLowerCase()}`} />
+          </div>
+        )}
+        <div className="pop-list" role="listbox" aria-label={label}>
+          {allowClear && isSet && (
+            <>
+              <button type="button" className="opt muted" onClick={() => choose(undefined)}>
+                Any {label.toLowerCase()}
+              </button>
+              <div className="sep" />
+            </>
+          )}
+          {searchable?.pinned?.map((o, i) => (
+            <button key={o.value} type="button" role="option" aria-selected={o.value === value} className="opt" data-active={active === i} onClick={() => choose(o.value)}>
+              {o.label}
+              {o.value === value && <span className="r"><Check size={15} aria-hidden="true" /></span>}
+            </button>
+          ))}
+          {searchable?.pinned?.length ? <div className="sep" /> : null}
+          {loading && results === null ? (
+            <div className="loading"><span className="spin" aria-hidden="true" />Searching…</div>
+          ) : (
+            (searchable ? results ?? [] : options).map((o, idx) => {
+              const i = idx + (searchable?.pinned?.length ?? 0);
+              const text = o.text ?? (typeof o.label === "string" ? o.label : "");
+              return (
+                <button key={o.value} type="button" role="option" aria-selected={o.value === value} className="opt" data-active={searchable ? active === i : undefined} onClick={() => choose(o.value)}>
+                  <span className="overflow-hidden text-ellipsis">{searchable && text ? highlight(text, query) : o.label}</span>
+                  {o.value === value ? <span className="r"><Check size={15} aria-hidden="true" /></span> : o.hint ? <span className="r">{o.hint}</span> : null}
+                </button>
+              );
+            })
+          )}
+          {searchable && results && results.length === 0 && !loading && <div className="loading">No doctors match “{query}”.</div>}
         </div>
-    );
+        {searchable?.footer && results && (
+          <>
+            <div className="sep" />
+            <div className="glab">{searchable.footer(results.length, query)}</div>
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
 };
 
 export default ReuseFilterSelect;

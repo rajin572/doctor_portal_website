@@ -1,114 +1,88 @@
-import {
-    Pagination,
-    PaginationContent,
-    PaginationEllipsis,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from "../pagination";
-import { ReactNode } from "react";
+"use client";
+
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "../popover";
+import { formatNumber } from "@/utils/dateFormet";
+import { POP_CLASS } from "./popClass";
+import { useState } from "react";
 
 interface ReusablePaginationProps {
-    currentPage: number;
-    setCurrentPage: (page: number) => void;
-    limit: number;
-    total: number;
+  currentPage: number;
+  setCurrentPage: (page: number) => void;
+  limit: number;
+  total: number;
+  onLimitChange?: (limit: number) => void;
+  limitOptions?: number[];
 }
 
-const ReusablePagination = ({ currentPage, setCurrentPage, limit, total }: ReusablePaginationProps): ReactNode => {
-    const totalPages = Math.ceil(total / limit);
+const pageList = (page: number, pages: number): (number | "gap")[] => {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  if (page <= 3) return [1, 2, 3, 4, "gap", pages];
+  if (page >= pages - 2) return [1, "gap", pages - 3, pages - 2, pages - 1, pages];
+  return [1, "gap", page - 1, page, page + 1, "gap", pages];
+};
 
-    const handlePageChange = (page: number): void => {
-        if (page >= 1 && page <= totalPages) {
-            setCurrentPage(page);
-        }
-    };
+/** Table footer: "Showing 1–10 of 42", rows-per-page select and page buttons. */
+const ReusablePagination = ({ currentPage, setCurrentPage, limit, total, onLimitChange, limitOptions = [10, 20, 50] }: ReusablePaginationProps) => {
+  const [open, setOpen] = useState(false);
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const from = total ? (currentPage - 1) * limit + 1 : 0;
+  const to = Math.min(total, currentPage * limit);
+  const go = (p: number) => p >= 1 && p <= pages && p !== currentPage && setCurrentPage(p);
 
-    const getPageNumbers = () => {
-        const pages = [];
-        const showEllipsis = totalPages > 7;
-
-        if (!showEllipsis) {
-            for (let i = 1; i <= totalPages; i++) {
-                pages.push(i);
-            }
-            return pages;
-        }
-
-        if (currentPage <= 3) {
-            for (let i = 1; i <= 4; i++) {
-                pages.push(i);
-            }
-            pages.push('ellipsis');
-            pages.push(totalPages);
-        } else if (currentPage >= totalPages - 2) {
-            pages.push(1);
-            pages.push('ellipsis');
-            for (let i = totalPages - 3; i <= totalPages; i++) {
-                pages.push(i);
-            }
-        } else {
-            pages.push(1);
-            pages.push('ellipsis');
-            pages.push(currentPage - 1);
-            pages.push(currentPage);
-            pages.push(currentPage + 1);
-            pages.push('ellipsis');
-            pages.push(totalPages);
-        }
-
-        return pages;
-    };
-
-    const pageNumbers = getPageNumbers();
-
-    return (
-        <Pagination>
-            <PaginationContent>
-                <PaginationItem>
-                    <PaginationPrevious
-                        href="#"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            handlePageChange(currentPage - 1);
-                        }}
-                        className={currentPage === 1 ? 'pointer-events-none opacity-50' : ''}
-                    />
-                </PaginationItem>
-
-                {pageNumbers.map((page, index) => (
-                    <PaginationItem key={index}>
-                        {page === 'ellipsis' ? (
-                            <PaginationEllipsis />
-                        ) : (
-                            <PaginationLink
-                                href="#"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    handlePageChange(page as number);
-                                }}
-                                isActive={currentPage === page}
-                            >
-                                {page}
-                            </PaginationLink>
-                        )}
-                    </PaginationItem>
+  return (
+    <div className="tfoot">
+      <div className="l">
+        <span>
+          Showing <b className="mono">{from}–{to}</b> of <b className="mono">{formatNumber(total)}</b>
+        </span>
+        {onLimitChange && (
+          <span className="flex items-center gap-1.5">
+            Rows per page
+            <Popover open={open} onOpenChange={setOpen}>
+              <PopoverTrigger className="pgsize mono" aria-label={`Rows per page: ${limit}`}>
+                {limit}
+                <ChevronDown size={14} aria-hidden="true" />
+              </PopoverTrigger>
+              <PopoverContent className={`${POP_CLASS} w-[88px]`} side="top" align="start">
+                {limitOptions.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="opt mono"
+                    data-selected={n === limit}
+                    onClick={() => {
+                      setOpen(false);
+                      onLimitChange(n);
+                    }}
+                  >
+                    {n}
+                  </button>
                 ))}
-
-                <PaginationItem>
-                    <PaginationNext
-                        href="#"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            handlePageChange(currentPage + 1);
-                        }}
-                        className={currentPage === totalPages ? 'pointer-events-none opacity-50' : ''}
-                    />
-                </PaginationItem>
-            </PaginationContent>
-        </Pagination>
-    );
-}
+              </PopoverContent>
+            </Popover>
+          </span>
+        )}
+      </div>
+      <nav className="pg" aria-label="Pagination">
+        <button type="button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => go(currentPage - 1)}>
+          <ChevronLeft size={15} aria-hidden="true" />
+        </button>
+        {pageList(currentPage, pages).map((p, i) =>
+          p === "gap" ? (
+            <span key={`gap-${i}`} className="gap">…</span>
+          ) : (
+            <button key={p} type="button" aria-current={p === currentPage ? "page" : undefined} onClick={() => go(p)}>
+              {p}
+            </button>
+          )
+        )}
+        <button type="button" aria-label="Next page" disabled={currentPage >= pages} onClick={() => go(currentPage + 1)}>
+          <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      </nav>
+    </div>
+  );
+};
 
 export default ReusablePagination;

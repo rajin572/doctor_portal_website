@@ -47,3 +47,5 @@ project_structure.md
 AGENTS.md
 CLAUDE.md
 .claude
+# keep the example env file
+!.env.example
