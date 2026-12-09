@@ -19,8 +19,10 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const sp = await searchParams;
   const range = (DASHBOARD_RANGES.some((r) => r.value === sp.range) ? sp.range : "30d") as TDashboardRange;
-  const r = await resolveRange(range);
-  const summary = await fetchWithAuth<IDashboardSummary>("/dashboard/summary", { tags: [TagTypes.dashboard] });
+  const [r, summary] = await Promise.all([
+    resolveRange(range),
+    fetchWithAuth<IDashboardSummary>("/dashboard/summary", { tags: [TagTypes.dashboard] }),
+  ]);
   const time = new Intl.DateTimeFormat("en-GB", { timeZone: r.tz, hour: "2-digit", minute: "2-digit" }).format(new Date());
   const empty = summary.success && summary.data.totalDoctors === 0 && summary.data.totalPatients === 0;
   const description = empty ? (

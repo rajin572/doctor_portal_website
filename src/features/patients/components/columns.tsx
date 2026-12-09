@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Pencil, Trash2, UserMinus, UserPlus, ArrowDown } from "lucide-react";
+import { Eye, Pencil, StickyNote, Trash2, UserMinus, UserPlus, ArrowDown } from "lucide-react";
 import type { Column } from "@/components/ui/CustomUi/ReuseableTable";
 import { ConditionTag, UnassignedTag } from "@/components/ui/CustomUi/ReuseTag";
 import { AvatarMonogram } from "@/components/ui/avatar";
@@ -12,6 +12,7 @@ import type { IPatient } from "@/types";
 
 interface PatientColumnOptions {
   withDoctor: boolean;
+  onView?: (p: IPatient) => void;
   onEdit?: (p: IPatient) => void;
   onDelete?: (p: IPatient) => void;
   onAssign?: (p: IPatient) => void;
@@ -21,14 +22,14 @@ interface PatientColumnOptions {
 }
 
 /** Patients table columns (features/patients/columns.tsx); the doctor column is dropped on the doctor page. */
-export const patientColumns = ({ withDoctor, onEdit, onDelete, onAssign, onRemove, removeLabel }: PatientColumnOptions): Column<IPatient>[] => [
+export const patientColumns = ({ withDoctor, onView, onEdit, onDelete, onAssign, onRemove, removeLabel }: PatientColumnOptions): Column<IPatient>[] => [
   {
     header: "Patient",
     render: (_, p) => (
       <div className="person">
         <AvatarMonogram name={p.name} />
         <div>
-          <span className="nm">{p.name}</span>
+          <span className="nm">{p.name}{p.notes && <StickyNote size={13} className="pd-note-ic" aria-label="Has notes" />}</span>
           <span className="sub">{p.email ? p.email : <span className="mono text-[12px]">{p.phone}</span>}</span>
         </div>
       </div>
@@ -78,9 +79,14 @@ export const patientColumns = ({ withDoctor, onEdit, onDelete, onAssign, onRemov
   {
     header: <span className="sr">Actions</span>,
     align: "right",
-    width: onRemove ? 60 : 84,
+    width: (onRemove ? 60 : 84) + (onView ? 30 : 0),
     render: (_, p) => (
       <div className="acts">
+        {onView && (
+          <button type="button" className="ibtn" aria-label={`View ${p.name}`} title="View details" onClick={() => onView(p)}>
+            <Eye size={15} aria-hidden="true" />
+          </button>
+        )}
         {onRemove ? (
           <button type="button" className="ibtn" aria-label={`Remove ${p.name} from ${removeLabel ?? "this doctor"}`} title={`Remove from ${removeLabel ?? "this doctor"}`} onClick={() => onRemove(p)}>
             <UserMinus size={15} aria-hidden="true" />

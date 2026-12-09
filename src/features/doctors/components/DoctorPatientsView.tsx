@@ -22,6 +22,7 @@ import { doctorName } from "@/utils/getAvatar";
 import { patientColumns } from "@/features/patients/components/columns";
 import { PatientCard } from "@/features/patients/components/PatientCard";
 import PatientForm from "@/features/patients/components/PatientForm";
+import PatientDetails from "@/features/patients/components/PatientDetails";
 import { PATIENT_LIST_DEFAULTS, patientListParamsSchema } from "@/features/patients/schema";
 import { removePatientFromDoctor } from "../actions/doctor.actions";
 import type { IDoctorDetail, IMeta, IPatient } from "@/types";
@@ -34,12 +35,13 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
   const { params, setParams, resetFilters, isPending } = useListNavigation(PATIENT_LIST_DEFAULTS, patientListParamsSchema);
   const flashId = useFlash();
   const [adding, setAdding] = useState(false);
+  const [viewing, setViewing] = useState<IPatient | null>(null);
   const [toRemove, setToRemove] = useState<IPatient | null>(null);
   const [removing, setRemoving] = useState(false);
   const name = doctorName(doctor.name);
 
   const onRemove = useCallback((p: IPatient) => setToRemove(p), []);
-  const columns = useMemo(() => patientColumns({ withDoctor: false, onRemove, removeLabel: name }), [onRemove, name]);
+  const columns = useMemo(() => patientColumns({ withDoctor: false, onView: setViewing, onRemove, removeLabel: name }), [onRemove, name]);
 
   const chips: Chip[] = [
     ...(params.searchTerm ? [{ key: "searchTerm", label: `“${params.searchTerm}”` }] : []),
@@ -126,6 +128,8 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
           columns={columns}
           getRowKey={(p) => p._id}
           rowClassName={(p) => [p.condition === "critical" ? "crit" : "", p._id === flashId ? "flash" : ""].join(" ")}
+          onRowClick={setViewing}
+          rowLabel={(p) => `View ${p.name}`}
           pending={isPending}
           emptyState={noResults}
           caption={`Patients under ${name}`}
@@ -141,7 +145,7 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
         {patients.length ? (
           <>
             <div className="mcards" aria-busy={isPending || undefined}>
-              {patients.map((p) => <PatientCard key={p._id} p={p} noDoctor flash={p._id === flashId} onRemove={onRemove} />)}
+              {patients.map((p) => <PatientCard key={p._id} p={p} noDoctor flash={p._id === flashId} onView={setViewing} onRemove={onRemove} />)}
             </div>
             <div className="mpager">
               {meta.total > patients.length && meta.limit < 50 ? (
@@ -159,6 +163,7 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
         )}
       </div>
       {addForm}
+      {viewing && <PatientDetails patient={viewing} onClose={() => setViewing(null)} />}
       <ConfirmModal<IPatient>
         open={!!toRemove}
         currentRecord={toRemove}

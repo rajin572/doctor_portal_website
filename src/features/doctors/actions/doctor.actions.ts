@@ -6,7 +6,7 @@ import { actionResult } from "@/lib/api/guards";
 import TagTypes from "@/helpers/TagTypes";
 import { doctorFormSchema, type DoctorFormValues } from "../schema";
 import { patientFormSchema, type PatientFormValues } from "@/features/patients/schema";
-import type { IDeletePreview, IDoctor, IDoctorListItem, IPatient } from "@/types";
+import type { IDoctor, IDoctorListItem, IPatient } from "@/types";
 
 /* Thin service layer (ADR-001): re-validate → call the API → invalidate tags → refresh the router.
    Business rules (uniqueness, ownership, unassign-on-delete) live in the API. */
@@ -38,8 +38,6 @@ export const updateDoctor = async (req: { params?: { id: string }; body?: Partia
   if (res.success) touch(TagTypes.doctors, TagTypes.doctor(req.params.id), TagTypes.filterOptions, TagTypes.patients);
   return actionResult(res);
 };
-
-export const getDoctorDeletePreview = async (id: string) => actionResult(await fetchWithAuth<IDeletePreview>(`/doctors/${id}/delete-preview`));
 
 export const deleteDoctor = async (req: { params?: { id: string; unassignPatients: boolean } }) => {
   if (!req.params?.id) return { success: false as const, status: 400, message: "Missing doctor id." };

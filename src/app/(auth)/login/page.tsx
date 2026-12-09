@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import LoginArt from "@/features/auth/components/LoginArt";
 import LoginForm from "@/features/auth/components/LoginForm";
-import { showDemoCredentials } from "@/helpers/config/envConfig";
+import { getDemoCredentials } from "@/helpers/config/envConfig";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <div className="login">
       <LoginArt />
       <div className="lg-form">
-        <LoginForm next={next} expired={sp.expired === "1"} showDemo={showDemoCredentials()} />
+        <LoginForm next={next} expired={sp.expired === "1"} demo={getDemoCredentials()} />
       </div>
     </div>
   );

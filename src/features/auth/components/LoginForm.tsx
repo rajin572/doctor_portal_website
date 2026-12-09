@@ -21,7 +21,7 @@ type Notice = { kind: "err" | "warn" | "info"; node: React.ReactNode } | null;
 /** Accept only same-site relative paths for ?next= (no open redirect). */
 const safeNext = (next?: string) => (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login") ? next : "/dashboard");
 
-export default function LoginForm({ next, expired, showDemo }: { next?: string; expired?: boolean; showDemo: boolean }) {
+export default function LoginForm({ next, expired, demo }: { next?: string; expired?: boolean; demo: { email: string; password: string } | null }) {
   const router = useRouter();
   const [notice, setNotice] = useState<Notice>(expired ? { kind: "info", node: "Your session expired. Sign in again to pick up where you left off." } : null);
   const [limited, setLimited] = useState(false);
@@ -74,12 +74,12 @@ export default function LoginForm({ next, expired, showDemo }: { next?: string; 
       <Button type="submit" size="lg" block loading={busy} loadingText="Signing in…" disabled={limited}>
         Sign in
       </Button>
-      {showDemo && (
+      {demo && (
         <div className="lg-demo">
           <span>Demo account</span>
-          <span className="code" style={{ color: "var(--color-base-color)" }}>admin@doctortracker.dev</span>
+          <span className="code" style={{ color: "var(--color-base-color)" }}>{demo.email}</span>
           <span>with password</span>
-          <span className="code" style={{ color: "var(--color-base-color)" }}>Admin@12345</span>
+          <span className="code" style={{ color: "var(--color-base-color)" }}>{demo.password}</span>
         </div>
       )}
     </form>

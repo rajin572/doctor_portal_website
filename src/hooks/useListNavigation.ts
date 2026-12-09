@@ -17,7 +17,7 @@ type Patch = Record<string, string | number | null | undefined>;
  * until the new ones arrive, so there is no skeleton flash.
  *
  * Pass the feature's Zod schema to get typed `params` parsed from the optimistic URL.
- * Filter changes reset `page`; defaults are dropped from the URL.
+ * Filter changes reset `page` (pass `{ keepPage: true }` for UI params such as `delete`); defaults are dropped from the URL.
  */
 export function useListNavigation<S extends z.ZodType>(defaults: Record<string, string | number> = {}, schema?: S) {
   const router = useRouter();
@@ -44,7 +44,7 @@ export function useListNavigation<S extends z.ZodType>(defaults: Record<string, 
   );
 
   const setParams = useCallback(
-    (patch: Patch) => {
+    (patch: Patch, opts: { keepPage?: boolean } = {}) => {
       // Build from what is shown, so quick consecutive changes stack instead of overwriting each other.
       const next = new URLSearchParams(shown);
       for (const [key, value] of Object.entries(patch)) {
@@ -52,7 +52,7 @@ export function useListNavigation<S extends z.ZodType>(defaults: Record<string, 
         if (value === undefined || value === null || value === "" || isDefault) next.delete(key);
         else next.set(key, String(value));
       }
-      if (!("page" in patch)) next.delete("page");
+      if (!("page" in patch) && !opts.keepPage) next.delete("page");
       navigate(next);
     },
     [defaults, navigate, shown]

@@ -21,30 +21,33 @@ import { DoctorCard } from "./DoctorCard";
 import DoctorForm from "./DoctorForm";
 import DeleteDoctorDialog from "./DeleteDoctorDialog";
 import { DOCTOR_LIST_DEFAULTS, doctorListParamsSchema } from "../schema";
-import type { IDoctorFilterOptions, IDoctorListItem, IMeta } from "@/types";
+import type { IDeletePreview, IDoctorFilterOptions, IDoctorListItem, IMeta } from "@/types";
 
 interface DoctorsViewProps {
   doctors: IDoctorListItem[];
   meta: IMeta;
   filterOptions: IDoctorFilterOptions;
   totalDoctors: number;
+  /** Server-rendered preview when the URL has `?delete=<id>`. */
+  deletePreview: IDeletePreview | null;
 }
 
 /** Doctors list: toolbar + table (cards on phones), edit modal, delete dialog. URL holds every filter. */
-export default function DoctorsView({ doctors, meta, filterOptions, totalDoctors }: DoctorsViewProps) {
+export default function DoctorsView({ doctors, meta, filterOptions, totalDoctors, deletePreview }: DoctorsViewProps) {
   const router = useRouter();
-  const { params, setParams, resetFilters, isPending } = useListNavigation(DOCTOR_LIST_DEFAULTS, doctorListParamsSchema);
+  const { params, searchParams, setParams, resetFilters, isPending } = useListNavigation(DOCTOR_LIST_DEFAULTS, doctorListParamsSchema);
   const flashId = useFlash();
   const [editing, setEditing] = useState<IDoctorListItem | null>(null);
-  const [deleting, setDeleting] = useState<IDoctorListItem | null>(null);
   const [adding, setAdding] = useState(false);
 
   const specOptions: FilterOption[] = useMemo(() => filterOptions.specializations.map((s) => ({ value: s, label: s })), [filterOptions.specializations]);
   const hospitalOptions: FilterOption[] = useMemo(() => filterOptions.hospitals.map((h) => ({ value: h, label: h })), [filterOptions.hospitals]);
   const onEdit = useCallback((d: IDoctorListItem) => setEditing(d), []);
-  const onDelete = useCallback((d: IDoctorListItem) => setDeleting(d), []);
+  // The delete dialog lives in the URL (?delete=<id>) so the server renders its preview; the optimistic URL opens it at once.
+  const deleteId = searchParams.get("delete");
+  const onDelete = useCallback((d: IDoctorListItem) => setParams({ delete: d._id }, { keepPage: true }), [setParams]);
   const columns = useMemo(() => doctorColumns({ onEdit, onDelete }), [onEdit, onDelete]);
-  const closeDelete = useCallback(() => setDeleting(null), []);
+  const closeDelete = useCallback(() => setParams({ delete: undefined }, { keepPage: true }), [setParams]);
 
   const chips: Chip[] = [
     ...(params.searchTerm ? [{ key: "searchTerm", label: `“${params.searchTerm}”` }] : []),
@@ -146,7 +149,7 @@ export default function DoctorsView({ doctors, meta, filterOptions, totalDoctors
       </div>
 
       {editing && <DoctorForm open onOpenChange={(o) => !o && setEditing(null)} doctor={editing} hospitals={filterOptions.hospitals} />}
-      {deleting && <DeleteDoctorDialog key={deleting._id} doctor={deleting} onClose={closeDelete} />}
+      {deleteId && <DeleteDoctorDialog key={deleteId} doctorId={deleteId} name={doctors.find((d) => d._id === deleteId)?.name} preview={deletePreview} onClose={closeDelete} />}
     </>
   );
 }

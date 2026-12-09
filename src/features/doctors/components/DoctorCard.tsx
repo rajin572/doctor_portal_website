@@ -16,7 +16,7 @@ import type { IDoctorListItem } from "@/types";
 export function DoctorCard({ d, flash, onEdit, onDelete }: { d: IDoctorListItem; flash?: boolean; onEdit: (d: IDoctorListItem) => void; onDelete: (d: IDoctorListItem) => void }) {
   const router = useRouter();
   return (
-    <article className={cn("mc", flash && "flash")} data-tappable="true" onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button")) router.push(`/doctors/${d._id}`); }}>
+    <article className={cn("mc", flash && "flash")} data-tappable="true" onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button,[role=menuitem]")) router.push(`/doctors/${d._id}`); }}>
       <div className="mc-h">
         <AvatarMonogram name={d.name} />
         <Link href={`/doctors/${d._id}`} className="mc-t">

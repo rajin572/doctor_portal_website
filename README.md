@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Doctor Tracker website
 
-## Getting Started
+The Next.js 16 (App Router) front end of the Doctor Tracker admin portal. Pages render on the server, every filter lives in the URL, and the site calls the Express API only from the server. The full project README (setup, architecture, technical decisions, screenshots) is in the repository root.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local     # API_BASE_URL defaults to http://localhost:5000/api/v1
+npm install
+npm run dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start the API first (see `../doctor_portal_backend`). To try the site without a backend, set `MOCK_API=true` in `.env.local`; it then answers from the in-memory API in `src/lib/mock-api`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run lint` | ESLint |
 
-## Learn More
+## Environment
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Name | What it does |
+|---|---|
+| `API_BASE_URL` | Express API address including `/api/v1` (server-only) |
+| `MOCK_API` | `true` uses the built-in fake API |
+| `NEXT_PUBLIC_SHOW_DEMO_CREDS` | `true` shows a demo login hint on the sign-in page |
+| `DEMO_EMAIL`, `DEMO_PASSWORD` | The email and password shown in that hint (server-only). Leave empty to hide the hint |

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ellipsis, Pencil, Stethoscope, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { Ellipsis, Eye, Pencil, StickyNote, Stethoscope, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ConditionTag, UnassignedTag } from "@/components/ui/CustomUi/ReuseTag";
 import { AvatarMonogram } from "@/components/ui/avatar";
@@ -13,15 +13,15 @@ import type { IPatient } from "@/types";
 
 export const MENU_CLASS = "pop min-w-[200px] rounded-[12px] border border-line-color bg-primary-color p-1 shadow-[var(--shadow-overlay)] ring-0";
 
-/** Phone list card (below 768px the table becomes these). Tap opens edit; ⋯ holds actions. */
-export function PatientCard({ p, noDoctor, flash, onEdit, onDelete, onAssign, onRemove }: { p: IPatient; noDoctor?: boolean; flash?: boolean; onEdit?: (p: IPatient) => void; onDelete?: (p: IPatient) => void; onAssign?: (p: IPatient) => void; onRemove?: (p: IPatient) => void }) {
-  const open = onEdit ? () => onEdit(p) : undefined;
+/** Phone list card (below 768px the table becomes these). Tap opens the details; ⋯ holds actions. */
+export function PatientCard({ p, noDoctor, flash, onView, onEdit, onDelete, onAssign, onRemove }: { p: IPatient; noDoctor?: boolean; flash?: boolean; onView?: (p: IPatient) => void; onEdit?: (p: IPatient) => void; onDelete?: (p: IPatient) => void; onAssign?: (p: IPatient) => void; onRemove?: (p: IPatient) => void }) {
+  const open = onView ? () => onView(p) : onEdit ? () => onEdit(p) : undefined;
   return (
-    <article className={cn("mc", p.condition === "critical" && "crit", flash && "flash")} data-tappable={open ? "true" : undefined} onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button")) open?.(); }}>
+    <article className={cn("mc", p.condition === "critical" && "crit", flash && "flash")} data-tappable={open ? "true" : undefined} onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button,[role=menuitem]")) open?.(); }}>
       <div className="mc-h">
         <AvatarMonogram name={p.name} />
         <div className="mc-t">
-          <b>{p.name}</b>
+          <b>{p.name}{p.notes && <StickyNote size={13} className="pd-note-ic" aria-label="Has notes" />}</b>
           <span>{ageFromDob(p.dateOfBirth)} years, {GENDER_META[p.gender].label.toLowerCase()}</span>
         </div>
         <DropdownMenu>
@@ -29,6 +29,7 @@ export function PatientCard({ p, noDoctor, flash, onEdit, onDelete, onAssign, on
             <Ellipsis size={18} aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className={MENU_CLASS}>
+            {onView && <DropdownMenuItem className="opt" style={{ height: 44 }} onClick={() => onView(p)}><Eye size={16} aria-hidden="true" />View details</DropdownMenuItem>}
             {onRemove ? (
               <DropdownMenuItem className="opt" style={{ height: 44 }} onClick={() => onRemove(p)}><UserMinus size={16} aria-hidden="true" />Remove from doctor</DropdownMenuItem>
             ) : (

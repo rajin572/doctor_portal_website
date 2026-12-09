@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useListNavigation } from "@/hooks/useListNavigation";
 import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,12 +13,22 @@ import { formatDate } from "@/utils/dateFormet";
 import { doctorName } from "@/utils/getAvatar";
 import DoctorForm from "./DoctorForm";
 import DeleteDoctorDialog from "./DeleteDoctorDialog";
-import type { IDoctorDetail } from "@/types";
+import type { IDeletePreview, IDoctorDetail } from "@/types";
 
-/** Record-style profile: facts, patient mix by condition (critical first) and Edit / Delete. */
-export function DoctorProfileCard({ doctor, hospitals }: { doctor: IDoctorDetail; hospitals: string[] }) {
+/** `?delete=<id>` opens the delete dialog; the page renders its preview on the server. */
+function useDeleteParam(id: string) {
+  const { searchParams, setParams } = useListNavigation();
+  return {
+    open: searchParams.get("delete") === id,
+    show: () => setParams({ delete: id }, { keepPage: true }),
+    hide: () => setParams({ delete: undefined }, { keepPage: true }),
+  };
+}
+
+/** Record-style profile: facts, patient mix by condition (critical first) and Edit / Delete. Hosts the delete dialog for this page. */
+export function DoctorProfileCard({ doctor, hospitals, deletePreview }: { doctor: IDoctorDetail; hospitals: string[]; deletePreview: IDeletePreview | null }) {
   const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const del = useDeleteParam(doctor._id);
   const facts: [string, React.ReactNode][] = [
     ["Hospital", doctor.hospital],
     ["Phone", <span key="p" className="mono">{doctor.phone}</span>],
@@ -43,7 +54,7 @@ export function DoctorProfileCard({ doctor, hospitals }: { doctor: IDoctorDetail
         </div>
         <div className="acts hidden md:flex">
           <Button variant="secondary" size="sm" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" />Edit</Button>
-          <Button variant="secondary" size="sm" className="danger-text" onClick={() => setDeleting(true)}><Trash2 size={14} aria-hidden="true" />Delete</Button>
+          <Button variant="secondary" size="sm" className="danger-text" onClick={del.show}><Trash2 size={14} aria-hidden="true" />Delete</Button>
         </div>
       </div>
       <dl className="pf-dl md:hidden">
@@ -71,15 +82,15 @@ export function DoctorProfileCard({ doctor, hospitals }: { doctor: IDoctorDetail
         )}
       </div>
       {editing && <DoctorForm open onOpenChange={setEditing} doctor={doctor} hospitals={hospitals} />}
-      {deleting && <DeleteDoctorDialog doctor={doctor} onClose={() => setDeleting(false)} redirectTo="/doctors" />}
+      {del.open && <DeleteDoctorDialog doctorId={doctor._id} name={doctor.name} preview={deletePreview} onClose={del.hide} redirectTo="/doctors" />}
     </section>
   );
 }
 
-/** Phone top bar ⋯ menu: Edit details / Delete doctor. */
+/** Phone top bar ⋯ menu: Edit details / Delete doctor. Delete sets `?delete=<id>`; DoctorProfileCard shows the dialog. */
 export function DoctorActionsMenu({ doctor, hospitals }: { doctor: IDoctorDetail; hospitals: string[] }) {
   const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const del = useDeleteParam(doctor._id);
   return (
     <>
       <DropdownMenu>
@@ -88,11 +99,10 @@ export function DoctorActionsMenu({ doctor, hospitals }: { doctor: IDoctorDetail
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className={`${MENU_CLASS} min-w-[220px]`}>
           <DropdownMenuItem className="opt" style={{ height: 44 }} onClick={() => setEditing(true)}><Pencil size={16} aria-hidden="true" />Edit details</DropdownMenuItem>
-          <DropdownMenuItem className="opt danger" style={{ height: 44 }} onClick={() => setDeleting(true)}><Trash2 size={16} aria-hidden="true" />Delete doctor</DropdownMenuItem>
+          <DropdownMenuItem className="opt danger" style={{ height: 44 }} onClick={del.show}><Trash2 size={16} aria-hidden="true" />Delete doctor</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {editing && <DoctorForm open onOpenChange={setEditing} doctor={doctor} hospitals={hospitals} />}
-      {deleting && <DeleteDoctorDialog doctor={doctor} onClose={() => setDeleting(false)} redirectTo="/doctors" />}
     </>
   );
 }

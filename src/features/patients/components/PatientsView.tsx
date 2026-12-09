@@ -24,6 +24,7 @@ import { searchDoctors } from "@/features/doctors/actions/doctor.actions";
 import { patientColumns } from "./columns";
 import { PatientCard } from "./PatientCard";
 import PatientForm, { type PatientFormMode } from "./PatientForm";
+import PatientDetails from "./PatientDetails";
 import { deletePatient } from "../actions/patient.actions";
 import { PATIENT_LIST_DEFAULTS, patientListParamsSchema } from "../schema";
 import type { IDoctorListItem, IMeta, IPatient } from "@/types";
@@ -43,6 +44,7 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
   const { params, setParams, resetFilters, isPending } = useListNavigation(PATIENT_LIST_DEFAULTS, patientListParamsSchema);
   const flashId = useFlash();
   const [form, setForm] = useState<{ mode: PatientFormMode; patient: IPatient | null } | null>(null);
+  const [viewing, setViewing] = useState<IPatient | null>(null);
   const [toDelete, setToDelete] = useState<IPatient | null>(null);
   const [deleting, setDeleting] = useState(false);
   // Names seen in the doctor search, so the chip shows the picked doctor before the server answers.
@@ -77,7 +79,7 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
 
   const onEdit = useCallback((p: IPatient) => setForm({ mode: "edit", patient: p }), []);
   const onAssign = useCallback((p: IPatient) => setForm({ mode: "assign", patient: p }), []);
-  const columns = useMemo(() => patientColumns({ withDoctor: true, onEdit, onAssign, onDelete: setToDelete }), [onEdit, onAssign]);
+  const columns = useMemo(() => patientColumns({ withDoctor: true, onView: setViewing, onEdit, onAssign, onDelete: setToDelete }), [onEdit, onAssign]);
 
   const confirmDelete = async (p: IPatient) => {
     setDeleting(true);
@@ -150,6 +152,8 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
           columns={columns}
           getRowKey={(p) => p._id}
           rowClassName={(p) => [p.condition === "critical" ? "crit" : "", p._id === flashId ? "flash" : "", form?.patient?._id === p._id ? "sel" : ""].join(" ")}
+          onRowClick={setViewing}
+          rowLabel={(p) => `View ${p.name}`}
           pending={isPending}
           emptyState={empty}
           caption="Patients"
@@ -167,7 +171,7 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
           <>
             <div className="mcards" aria-busy={isPending || undefined}>
               {patients.map((p) => (
-                <PatientCard key={p._id} p={p} flash={p._id === flashId} onEdit={onEdit} onAssign={onAssign} onDelete={setToDelete} />
+                <PatientCard key={p._id} p={p} flash={p._id === flashId} onView={setViewing} onEdit={onEdit} onAssign={onAssign} onDelete={setToDelete} />
               ))}
             </div>
             <div className="mpager">
@@ -193,6 +197,15 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
           <div className="panel">{empty}</div>
         )}
       </div>
+
+      {viewing && (
+        <PatientDetails
+          patient={viewing}
+          onClose={() => setViewing(null)}
+          onEdit={(p) => { setViewing(null); onEdit(p); }}
+          onAssign={(p) => { setViewing(null); onAssign(p); }}
+        />
+      )}
 
       {form && (
         <PatientForm
