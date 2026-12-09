@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "../sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { trapTab } from "@/utils/trapTab";
+import { BS_B, BS_F, BS_F_ROW, BS_H, GRAB, OV_B, OV_DESC, OV_F, OV_H, OV_T, OV_TITLE, OV_X } from "./ReuseableModal";
 
 interface ReusableSheetProps {
   open?: boolean;
@@ -36,25 +38,26 @@ function ReusableSheet({ open, onOpenChange, trigger, title, description, childr
       <SheetContent
         side={bottom ? "bottom" : side}
         showCloseButton={false}
+        onKeyDown={trapTab}
         style={bottom ? undefined : ({ width, maxWidth: "100vw" } as React.CSSProperties)}
         className={cn(
           "gap-0 border-0 bg-primary-color p-0 text-[14px] text-base-color shadow-[var(--shadow-overlay)] sm:max-w-none",
-          bottom ? "bsheet max-h-[94svh] rounded-t-[20px]" : "sheet-side",
+          bottom && "max-h-[94svh] rounded-t-[20px]",
           className
         )}
       >
-        {bottom && <div className="grab" aria-hidden="true" />}
-        <div className="ov-h">
-          <div className="t">
-            <SheetTitle render={<h2 />}>{title}</SheetTitle>
-            {description && <SheetDescription render={<p />}>{description}</SheetDescription>}
+        {bottom && <div className={GRAB} aria-hidden="true" />}
+        <div className={cn(OV_H, bottom ? BS_H : "border-b border-line-color pb-4")}>
+          <div className={OV_T}>
+            <SheetTitle render={<h2 />} className={OV_TITLE}>{title}</SheetTitle>
+            {description && <SheetDescription render={<p />} className={OV_DESC}>{description}</SheetDescription>}
           </div>
-          <SheetClose className="ov-x" aria-label="Close" disabled={locked}>
+          <SheetClose className={OV_X} aria-label="Close" disabled={locked}>
             <X size={18} aria-hidden="true" />
           </SheetClose>
         </div>
-        <div className="ov-b">{children}</div>
-        {footer && <div className="ov-f">{footer}</div>}
+        <div className={cn(OV_B, bottom ? BS_B : "flex-1")}>{children}</div>
+        {footer && <div className={cn(OV_F, bottom && BS_F, bottom && BS_F_ROW)}>{footer}</div>}
       </SheetContent>
     </Sheet>
   );

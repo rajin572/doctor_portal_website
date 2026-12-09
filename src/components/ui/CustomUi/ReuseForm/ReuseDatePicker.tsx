@@ -3,7 +3,8 @@
 import * as React from "react";
 import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
-import { POP_CLASS } from "../popClass";
+import { INPUT, INPUT_BTN, INPUT_CTRL, INPUT_END, INPUT_PH, INPUT_VAL, POP_CLASS } from "../popClass";
+import { fsel, fselIdle, fselLabelSet, fselSet, ibtn, linkbtn, mono } from "@/styles/ui";
 import { formatDate } from "@/utils/dateFormet";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,22 @@ interface CalendarProps {
 }
 
 const MIN_YEAR = 1900;
+
+/* calendar classes */
+const CAL_T =
+  "-my-1 inline-flex cursor-pointer items-center gap-1 rounded-[8px] border-0 bg-transparent px-2 py-1 [font:inherit] text-inherit outline-none hover:bg-highlight-color focus-visible:shadow-[inset_0_0_0_2px_var(--color-secondary-color)]";
+const CELL = "grid h-[34px] place-items-center rounded-[8px] border-0 bg-transparent p-0 text-[13px] text-inherit tabular-nums";
+/** Day / month / year button; `sel` (picked), `today` (ring), `fut` (blocked). */
+const cellBtn = (sel: boolean, today: boolean, fut: boolean) =>
+  cn(
+    CELL,
+    "outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-secondary-color)]",
+    today && "shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
+    sel ? "bg-(image:--grad-ink) font-semibold text-white" : "hover:not-disabled:bg-highlight-color",
+    fut ? "cursor-not-allowed text-[#c4bfb3] line-through decoration-[#d9d5ca]" : "cursor-pointer"
+  );
+const GRID = "grid grid-cols-[repeat(7,36px)] gap-0.5";
+const PICK = "grid grid-cols-[repeat(3,1fr)] gap-1.5 [&>button]:h-11";
 const YEARS_PER_PAGE = 12;
 
 /** Monday-first month grid with Today / Clear (design .cal). Click the title to jump by year, then month. */
@@ -67,14 +84,14 @@ export function MonthCalendar({ value, onChange, disableFuture = true, min }: Ca
   let onNext = () => move(1);
   if (mode === "days") {
     title = (
-      <button type="button" className="cal-t" aria-label="Choose month and year" onClick={openYears}>
+      <button type="button" className={CAL_T} aria-label="Choose month and year" onClick={openYears}>
         {MONTHS[view.m]} {view.y}
         <ChevronDown size={14} aria-hidden="true" />
       </button>
     );
   } else if (mode === "months") {
     title = (
-      <button type="button" className="cal-t" aria-label="Choose year" onClick={openYears}>
+      <button type="button" className={CAL_T} aria-label="Choose year" onClick={openYears}>
         {view.y}
         <ChevronDown size={14} aria-hidden="true" />
       </button>
@@ -96,36 +113,36 @@ export function MonthCalendar({ value, onChange, disableFuture = true, min }: Ca
   }
 
   return (
-    <div className="cal">
-      <div className="cal-h">
-        <button type="button" className="ibtn" aria-label={prevLabel} disabled={prevOff} onClick={onPrev}>
+    <div className="w-[292px] p-3">
+      <div className="mb-2 flex items-center justify-between text-[14px] font-semibold">
+        <button type="button" className={ibtn} aria-label={prevLabel} disabled={prevOff} onClick={onPrev}>
           <ChevronLeft size={16} aria-hidden="true" />
         </button>
         <span aria-live="polite">{title}</span>
-        <button type="button" className="ibtn" aria-label={nextLabel} disabled={nextOff} onClick={onNext}>
+        <button type="button" className={ibtn} aria-label={nextLabel} disabled={nextOff} onClick={onNext}>
           <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
       {mode === "years" && (
-        <div className="cal-g pick y">
+        <div className={cn(PICK, "grid-cols-[repeat(4,1fr)]")}>
           {Array.from({ length: YEARS_PER_PAGE }, (_, i) => yearStart + i)
             .filter((y) => y <= maxYear)
             .map((y) => (
-              <button key={y} type="button" className={cn(y === view.y && "sel", y === todayY && y !== view.y && "today")} aria-pressed={y === view.y} onClick={() => pickYear(y)}>
+              <button key={y} type="button" className={cellBtn(y === view.y, y === todayY && y !== view.y, false)} aria-pressed={y === view.y} onClick={() => pickYear(y)}>
                 {y}
               </button>
             ))}
         </div>
       )}
       {mode === "months" && (
-        <div className="cal-g pick">
+        <div className={PICK}>
           {MONTHS.map((name, m) => {
             const off = monthBlocked(view.y, m);
             return (
               <button
                 key={name}
                 type="button"
-                className={cn(m === view.m && "sel", view.y === todayY && m === todayM && m !== view.m && "today", off && "fut")}
+                className={cellBtn(m === view.m, view.y === todayY && m === todayM && m !== view.m, off)}
                 disabled={off}
                 aria-pressed={m === view.m}
                 onClick={() => { setView((v) => ({ ...v, m })); setMode("days"); }}
@@ -137,12 +154,12 @@ export function MonthCalendar({ value, onChange, disableFuture = true, min }: Ca
         </div>
       )}
       {mode === "days" && (
-        <div className="cal-g" role="grid">
+        <div className={GRID} role="grid">
           {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
-            <span key={d} className="dow" aria-hidden="true">{d}</span>
+            <span key={d} className={cn(CELL, "h-[26px] font-sans text-[12px] text-lighter-color")} aria-hidden="true">{d}</span>
           ))}
           {Array.from({ length: lead }, (_, i) => (
-            <span key={`p${i}`} className="out" aria-hidden="true">{prevDays - lead + i + 1}</span>
+            <span key={`p${i}`} className={cn(CELL, "text-[#b5b0a3]")} aria-hidden="true">{prevDays - lead + i + 1}</span>
           ))}
           {Array.from({ length: days }, (_, i) => {
             const k = keyOf(view.y, view.m, i + 1);
@@ -152,7 +169,7 @@ export function MonthCalendar({ value, onChange, disableFuture = true, min }: Ca
               <button
                 key={k}
                 type="button"
-                className={cn(k === value && "sel", k === today && k !== value && "today", (fut || beforeMin) && "fut")}
+                className={cellBtn(k === value, k === today && k !== value, fut || beforeMin)}
                 disabled={fut || beforeMin}
                 aria-pressed={k === value}
                 aria-label={formatDate(k)}
@@ -163,13 +180,13 @@ export function MonthCalendar({ value, onChange, disableFuture = true, min }: Ca
             );
           })}
           {Array.from({ length: tail }, (_, i) => (
-            <span key={`n${i}`} className="out" aria-hidden="true">{i + 1}</span>
+            <span key={`n${i}`} className={cn(CELL, "text-[#b5b0a3]")} aria-hidden="true">{i + 1}</span>
           ))}
         </div>
       )}
-      <div className="cal-f">
-        <button type="button" className="linkbtn" onClick={() => onChange(today)}>Today</button>
-        <button type="button" className="linkbtn" style={{ color: "var(--color-lighter-color)" }} onClick={() => onChange(undefined)}>Clear</button>
+      <div className="mt-2 flex justify-between border-t border-line-color pt-2">
+        <button type="button" className={linkbtn} onClick={() => onChange(today)}>Today</button>
+        <button type="button" className={linkbtn} style={{ color: "var(--color-lighter-color)" }} onClick={() => onChange(undefined)}>Clear</button>
       </div>
     </div>
   );
@@ -192,10 +209,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({ value, onChange, placeho
   const [open, setOpen] = React.useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <div className={cn("input", className)} data-open={open} data-invalid={invalid} data-disabled={disabled}>
-        <PopoverTrigger id={id} className="input-btn" disabled={disabled} aria-invalid={invalid}>
-          {value ? <span className="val mono">{formatDate(value)}</span> : <span className="ph-t">{placeholder}</span>}
-          <span className="end"><CalendarIcon size={16} aria-hidden="true" /></span>
+      <div className={cn(INPUT, className)} data-open={open} data-invalid={invalid} data-disabled={disabled}>
+        <PopoverTrigger id={id} className={cn(INPUT_CTRL, INPUT_BTN)} disabled={disabled} aria-invalid={invalid}>
+          {value ? <span className={cn(INPUT_VAL, mono)}>{formatDate(value)}</span> : <span className={INPUT_PH}>{placeholder}</span>}
+          <span className={INPUT_END}><CalendarIcon size={16} aria-hidden="true" /></span>
         </PopoverTrigger>
       </div>
       <PopoverContent className={POP_CLASS} align="start" sideOffset={6}>
@@ -210,12 +227,12 @@ export const DateFilter: React.FC<{ label: string; value?: string; onChange: (va
   const [open, setOpen] = React.useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={cn("fsel", value && "set")}>
+      <PopoverTrigger data-slot="fsel" className={cn(fsel, value ? fselSet : fselIdle)}>
         <CalendarIcon size={15} aria-hidden="true" />
         {value ? (
           <>
-            <span className="l">{label}</span>
-            <span className="mono">{formatDate(value)}</span>
+            <span className={fselLabelSet}>{label}</span>
+            <span className={mono}>{formatDate(value)}</span>
           </>
         ) : (
           <span>{label}</span>

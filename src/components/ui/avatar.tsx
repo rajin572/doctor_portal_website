@@ -115,7 +115,13 @@ function AvatarMonogram({ name, size = "default", className }: { name: string; s
   const [bg, fg] = getAvatarTint(name)
   return (
     <span
-      className={cn("av", size === "sm" && "sm", size === "lg" && "lg", className)}
+      data-slot="av"
+      className={cn(
+        "grid size-8 flex-none place-items-center rounded-[9px] font-display text-[14px]/none font-semibold tracking-[.01em] shadow-[inset_0_0_0_1px_rgb(14_59_56/.06)]",
+        size === "sm" && "size-[26px] rounded-[7px] text-[12px]/none",
+        size === "lg" && "size-[60px] rounded-[16px] text-[24px]/none",
+        className
+      )}
       style={{ background: bg, color: fg }}
       aria-hidden="true"
     >

@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ReusableTable from "@/components/ui/CustomUi/ReuseableTable";
+import ReusableTable, { ROW_CRIT, ROW_FLASH, ROW_SEL } from "@/components/ui/CustomUi/ReuseableTable";
 import ReuseSearchInput from "@/components/ui/CustomUi/ReuseForm/ReuseSearchInput";
 import ReuseFilterSelect, { type FilterOption } from "@/components/ui/CustomUi/ReuseForm/ReuseFilterSelect";
 import { DateFilter } from "@/components/ui/CustomUi/ReuseForm/ReuseDatePicker";
@@ -27,6 +27,8 @@ import PatientForm, { type PatientFormMode } from "./PatientForm";
 import PatientDetails from "./PatientDetails";
 import { deletePatient } from "../actions/patient.actions";
 import { PATIENT_LIST_DEFAULTS, patientListParamsSchema } from "../schema";
+import { cn } from "@/lib/utils";
+import { field, fieldLabel, form2, mcards, mono, mpager, panel, tbSep, tgl, tglCrit } from "@/styles/ui";
 import type { IDoctorListItem, IMeta, IPatient } from "@/types";
 
 const CONDITION_OPTIONS: FilterOption[] = CONDITIONS.map((c) => ({ value: c, label: CONDITION_META[c].label }));
@@ -60,7 +62,7 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
         setSeenDoctors((prev) => ({ ...prev, ...Object.fromEntries(found.map((d) => [d._id, d.name])) }));
         return found.map((d) => ({ value: d._id, label: doctorName(d.name), text: doctorName(d.name), hint: d.specialization }));
       },
-      pinned: [{ value: "unassigned", text: "Unassigned", label: <span className="inline-flex items-center gap-2"><UnassignedTag /><span className="muted text-[12.5px]">{formatNumber(unassignedCount)} patients</span></span> }],
+      pinned: [{ value: "unassigned", text: "Unassigned", label: <span className="inline-flex items-center gap-2"><UnassignedTag /><span className="text-[12.5px] text-lighter-color">{formatNumber(unassignedCount)} patients</span></span> }],
       footer: (count: number, q: string) => (q ? `${count} ${count === 1 ? "match" : "matches"}. Unassigned is always listed first.` : "Type a name or a specialization"),
       placeholder: "Search doctors",
     }),
@@ -96,7 +98,7 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
       <ReuseFilterSelect label="Condition" value={params.condition} options={CONDITION_OPTIONS} onChange={(v) => setParams({ condition: v })} />
       <ReuseFilterSelect label="Doctor" value={params.doctor} valueLabel={params.doctor === "unassigned" ? "Unassigned" : selectedDoctor ? doctorName(selectedDoctor) : undefined} onChange={(v) => setParams({ doctor: v })} searchable={doctorSearch} width={300} />
       <ReuseFilterSelect label="Gender" value={params.gender} options={GENDER_OPTIONS} onChange={(v) => setParams({ gender: v })} />
-      <span className="tb-sep hidden md:block" />
+      <span className={cn(tbSep, "hidden md:block")} />
       <DateFilter label="From" value={params.from} onChange={(v) => setParams({ from: v })} />
       <DateFilter label="To" value={params.to} min={params.from} onChange={(v) => setParams({ to: v })} />
     </>
@@ -104,27 +106,27 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
 
   const mobileFilters = (
     <>
-      <div className="field">
-        <span className="lab">Condition</span>
+      <div className={field}>
+        <span className={fieldLabel}>Condition</span>
         <div className="flex flex-wrap gap-2">
           {CONDITIONS.map((c) => (
-            <button key={c} type="button" className={c === "critical" ? "tgl crit" : "tgl"} aria-pressed={params.condition === c} onClick={() => setParams({ condition: params.condition === c ? undefined : c })}>
+            <button key={c} type="button" className={c === "critical" ? cn(tgl, tglCrit) : tgl} aria-pressed={params.condition === c} onClick={() => setParams({ condition: params.condition === c ? undefined : c })}>
               <ConditionTag condition={c} />
             </button>
           ))}
         </div>
       </div>
-      <div className="field">
-        <span className="lab">Doctor</span>
+      <div className={field}>
+        <span className={fieldLabel}>Doctor</span>
         <ReuseFilterSelect label="Doctor" value={params.doctor} valueLabel={params.doctor === "unassigned" ? "Unassigned" : selectedDoctor ? doctorName(selectedDoctor) : undefined} onChange={(v) => setParams({ doctor: v })} searchable={doctorSearch} width={340} />
       </div>
-      <div className="field">
-        <span className="lab">Gender</span>
+      <div className={field}>
+        <span className={fieldLabel}>Gender</span>
         <ReusableTabs className="w-full [&>button]:flex-1 [&>button]:h-[38px]" ariaLabel="Gender" activeTab={params.gender ?? "any"} tabs={[{ value: "any", label: "Any" }, ...GENDERS.map((g) => ({ value: g, label: GENDER_META[g].label }))]} onChange={(v) => setParams({ gender: v === "any" ? undefined : v })} />
       </div>
-      <div className="form-2">
-        <div className="field"><span className="lab">Admitted from</span><DateFilter label="Any" value={params.from} onChange={(v) => setParams({ from: v })} /></div>
-        <div className="field"><span className="lab">Admitted to</span><DateFilter label="Today" value={params.to} min={params.from} onChange={(v) => setParams({ to: v })} /></div>
+      <div className={form2}>
+        <div className={field}><span className={fieldLabel}>Admitted from</span><DateFilter label="Any" value={params.from} onChange={(v) => setParams({ from: v })} /></div>
+        <div className={field}><span className={fieldLabel}>Admitted to</span><DateFilter label="Today" value={params.to} min={params.from} onChange={(v) => setParams({ to: v })} /></div>
       </div>
     </>
   );
@@ -151,7 +153,7 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
           data={patients}
           columns={columns}
           getRowKey={(p) => p._id}
-          rowClassName={(p) => [p.condition === "critical" ? "crit" : "", p._id === flashId ? "flash" : "", form?.patient?._id === p._id ? "sel" : ""].join(" ")}
+          rowClassName={(p) => cn(p.condition === "critical" && ROW_CRIT, p._id === flashId && ROW_FLASH, form?.patient?._id === p._id && ROW_SEL)}
           onRowClick={setViewing}
           rowLabel={(p) => `View ${p.name}`}
           pending={isPending}
@@ -169,23 +171,23 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
       <div className="md:hidden">
         {patients.length ? (
           <>
-            <div className="mcards" aria-busy={isPending || undefined}>
+            <div className={cn(mcards, "[&[aria-busy=true]>article]:opacity-55")} aria-busy={isPending || undefined}>
               {patients.map((p) => (
                 <PatientCard key={p._id} p={p} flash={p._id === flashId} onView={setViewing} onEdit={onEdit} onAssign={onAssign} onDelete={setToDelete} />
               ))}
             </div>
-            <div className="mpager">
+            <div className={cn(mpager, "[&_[data-slot=button]:not([data-small])]:h-11")}>
               {meta.total > patients.length && meta.limit < 50 ? (
                 <>
                   <Button variant="secondary" block onClick={() => setParams({ limit: Math.min(50, meta.limit + 10), page: undefined })} loading={isPending} loadingText="Loading…">
                     Show {Math.min(10, meta.total - patients.length)} more
                   </Button>
-                  <span><span className="mono">{patients.length}</span> of <span className="mono">{formatNumber(meta.total)}</span> patients</span>
+                  <span><span className={mono}>{patients.length}</span> of <span className={mono}>{formatNumber(meta.total)}</span> patients</span>
                 </>
               ) : meta.total > patients.length ? (
                 <div className="flex w-full items-center justify-between">
                   <Button variant="secondary" size="sm" disabled={meta.page <= 1} onClick={() => setParams({ page: meta.page - 1 })}>Previous</Button>
-                  <span className="mono">{meta.page} / {meta.totalPage}</span>
+                  <span className={mono}>{meta.page} / {meta.totalPage}</span>
                   <Button variant="secondary" size="sm" disabled={meta.page >= meta.totalPage} onClick={() => setParams({ page: meta.page + 1 })}>Next</Button>
                 </div>
               ) : (
@@ -194,7 +196,7 @@ export default function PatientsView({ patients, meta, doctorLabel, unassignedCo
             </div>
           </>
         ) : (
-          <div className="panel">{empty}</div>
+          <div className={panel}>{empty}</div>
         )}
       </div>
 

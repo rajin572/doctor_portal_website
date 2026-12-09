@@ -73,7 +73,7 @@ function ConfirmModal<T>({
 }: ConfirmModalProps<T>) {
   const tone = variant === "danger" ? "danger" : "warn";
   const Icon = ICONS[iconPreset ?? (variant === "danger" ? "delete" : "remove")];
-  const resolvedIcon = icon ?? <Icon size={20} className={`cf-ic ${tone}`} aria-hidden="true" />;
+  const resolvedIcon = icon ?? <Icon size={20} className={`mt-0.5 size-5 flex-none ${tone === "danger" ? "text-error-color" : "text-warning-color"}`} aria-hidden="true" />;
 
   const schema = useMemo(() => confirmReasonSchema(reasonLabel, reasonRequired), [reasonLabel, reasonRequired]);
   const { control, handleSubmit, reset } = useForm({ resolver: zodResolver(schema), defaultValues: { reason: "" } });

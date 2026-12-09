@@ -6,6 +6,26 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "../sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { trapTab } from "@/utils/trapTab";
+
+/* overlay parts, shared with ReuseableSheet */
+export const OV_H = "flex items-start gap-3 px-6 pt-5";
+export const OV_T = "min-w-0 flex-1";
+export const OV_TITLE = "m-0 tracking-[-0.01em]";
+export const OV_DESC = "mt-1";
+export const OV_X =
+  "-mt-1.5 -mr-2 grid size-8 flex-none cursor-pointer place-items-center rounded-[6px] border-0 bg-transparent text-lighter-color outline-none hover:bg-highlight-color hover:text-base-color focus-visible:shadow-[0_0_0_3px_rgb(19_78_74/.28)]";
+export const OV_B = "min-h-0 overflow-auto px-6 py-5";
+export const OV_F = "flex flex-none items-center justify-end gap-2 border-t border-line-color bg-input-color px-6 py-3.5";
+/* bottom sheet (phones) */
+export const GRAB = "mx-auto mt-2 h-1 w-9 flex-none rounded-[2px] bg-line-strong";
+export const BS_H = "px-4 pt-3.5 pb-0";
+export const BS_B = "flex-1 p-4";
+/* Phone sheet footer: 44px buttons. Side by side they share the row; a confirm stacks them full width
+   (flex-1 there would set a 0 basis in a column and squash them to the text height). */
+export const BS_F = "bg-primary-color px-4 pt-3 pb-4 [&_[data-slot=button]]:h-11";
+export const BS_F_ROW = "[&_[data-slot=button]]:flex-1";
+export const BS_F_STACK = "flex-col-reverse items-stretch";
 
 const WIDTHS = { sm: "sm:max-w-[440px]", md: "sm:max-w-[520px]", lg: "sm:max-w-[560px]", xl: "sm:max-w-[640px]" } as const;
 
@@ -54,15 +74,16 @@ function ReusableModal({
     onOpenChange?.(next);
   };
 
-  const header = (TitleC: typeof DialogTitle | typeof SheetTitle, DescC: typeof DialogDescription | typeof SheetDescription, CloseC: typeof DialogClose | typeof SheetClose) => (
-    <div className="ov-h">
+  const cf = role === "alertdialog";
+  const header = (bottom: boolean, TitleC: typeof DialogTitle | typeof SheetTitle, DescC: typeof DialogDescription | typeof SheetDescription, CloseC: typeof DialogClose | typeof SheetClose) => (
+    <div className={cn(OV_H, bottom && BS_H)}>
       {icon}
-      <div className="t">
-        <TitleC render={<h2 />}>{title}</TitleC>
-        {description && <DescC render={<p />}>{description}</DescC>}
+      <div className={OV_T}>
+        <TitleC render={<h2 />} className={OV_TITLE}>{title}</TitleC>
+        {description && <DescC render={<p />} className={OV_DESC}>{description}</DescC>}
       </div>
       {showCloseButton && (
-        <CloseC className="ov-x" aria-label="Close" disabled={locked}>
+        <CloseC className={OV_X} aria-label="Close" disabled={locked}>
           <X size={18} aria-hidden="true" />
         </CloseC>
       )}
@@ -76,12 +97,13 @@ function ReusableModal({
           side="bottom"
           showCloseButton={false}
           role={role}
-          className={cn("bsheet gap-0 border-0 bg-primary-color p-0 max-h-[92svh] rounded-t-[20px] shadow-[var(--shadow-overlay)]", role === "alertdialog" && "cf", className)}
+          onKeyDown={trapTab}
+          className={cn("gap-0 border-0 bg-primary-color p-0 max-h-[92svh] rounded-t-[20px] shadow-[var(--shadow-overlay)]", className)}
         >
-          <div className="grab" aria-hidden="true" />
-          {header(SheetTitle, SheetDescription, SheetClose)}
-          <div className={cn("ov-b", bodyClassName)}>{children}</div>
-          {footer && <div className="ov-f">{footer}</div>}
+          <div className={GRAB} aria-hidden="true" />
+          {header(true, SheetTitle, SheetDescription, SheetClose)}
+          <div className={cn(OV_B, BS_B, bodyClassName)}>{children}</div>
+          {footer && <div className={cn(OV_F, BS_F, cf ? BS_F_STACK : BS_F_ROW)}>{footer}</div>}
         </SheetContent>
       </Sheet>
     );
@@ -93,16 +115,16 @@ function ReusableModal({
       <DialogContent
         showCloseButton={false}
         role={role}
+        onKeyDown={trapTab}
         className={cn(
           "flex max-h-[88svh] flex-col gap-0 rounded-[16px] bg-primary-color p-0 text-[14px] text-base-color shadow-[var(--shadow-overlay)] ring-0",
           WIDTHS[size],
-          role === "alertdialog" && "cf",
           className
         )}
       >
-        {header(DialogTitle, DialogDescription, DialogClose)}
-        <div className={cn("ov-b", bodyClassName)}>{children}</div>
-        {footer && <div className="ov-f">{footer}</div>}
+        {header(false, DialogTitle, DialogDescription, DialogClose)}
+        <div className={cn(OV_B, cf && "pt-3.5", bodyClassName)}>{children}</div>
+        {footer && <div className={cn(OV_F, "rounded-b-dt-lg")}>{footer}</div>}
       </DialogContent>
     </Dialog>
   );

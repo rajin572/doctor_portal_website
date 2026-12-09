@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ReusableTable from "@/components/ui/CustomUi/ReuseableTable";
+import ReusableTable, { ROW_FLASH } from "@/components/ui/CustomUi/ReuseableTable";
 import ReuseSearchInput from "@/components/ui/CustomUi/ReuseForm/ReuseSearchInput";
 import ReuseFilterSelect, { type FilterOption } from "@/components/ui/CustomUi/ReuseForm/ReuseFilterSelect";
 import { DateFilter } from "@/components/ui/CustomUi/ReuseForm/ReuseDatePicker";
@@ -21,6 +21,8 @@ import { DoctorCard } from "./DoctorCard";
 import DoctorForm from "./DoctorForm";
 import DeleteDoctorDialog from "./DeleteDoctorDialog";
 import { DOCTOR_LIST_DEFAULTS, doctorListParamsSchema } from "../schema";
+import { cn } from "@/lib/utils";
+import { mcards, mono, mpager, panel, tbSep } from "@/styles/ui";
 import type { IDeletePreview, IDoctorFilterOptions, IDoctorListItem, IMeta } from "@/types";
 
 interface DoctorsViewProps {
@@ -65,7 +67,7 @@ export default function DoctorsView({ doctors, meta, filterOptions, totalDoctors
     <>
       <ReuseFilterSelect label="Specialization" value={params.specialization} options={specOptions} onChange={(v) => setParams({ specialization: v })} />
       <ReuseFilterSelect label="Hospital" value={params.hospital} options={hospitalOptions} onChange={(v) => setParams({ hospital: v })} width={280} />
-      <span className="tb-sep hidden md:block" />
+      <span className={cn(tbSep, "hidden md:block")} />
       <DateFilter label="Joined from" value={params.from} onChange={(v) => setParams({ from: v })} />
       <DateFilter label="Joined to" value={params.to} min={params.from} onChange={(v) => setParams({ to: v })} />
     </>
@@ -74,7 +76,7 @@ export default function DoctorsView({ doctors, meta, filterOptions, totalDoctors
   if (totalDoctors === 0) {
     return (
       <>
-        <div className="panel">
+        <div className={panel}>
           <EmptyState title="No doctors yet" line="Add the first doctor to start tracking their patients." action={<Button onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" />Add doctor</Button>} />
         </div>
         <DoctorForm open={adding} onOpenChange={setAdding} hospitals={filterOptions.hospitals} />
@@ -101,7 +103,7 @@ export default function DoctorsView({ doctors, meta, filterOptions, totalDoctors
           data={doctors}
           columns={columns}
           getRowKey={(d) => d._id}
-          rowClassName={(d) => (d._id === flashId ? "flash" : undefined)}
+          rowClassName={(d) => (d._id === flashId ? ROW_FLASH : undefined)}
           onRowClick={(d) => router.push(`/doctors/${d._id}`)}
           rowLabel={(d) => `Open ${doctorName(d.name)}`}
           pending={isPending}
@@ -119,23 +121,23 @@ export default function DoctorsView({ doctors, meta, filterOptions, totalDoctors
       <div className="md:hidden">
         {doctors.length ? (
           <>
-            <div className="mcards" aria-busy={isPending || undefined}>
+            <div className={cn(mcards, "[&[aria-busy=true]>article]:opacity-55")} aria-busy={isPending || undefined}>
               {doctors.map((d) => (
                 <DoctorCard key={d._id} d={d} flash={d._id === flashId} onEdit={onEdit} onDelete={onDelete} />
               ))}
             </div>
-            <div className="mpager">
+            <div className={cn(mpager, "[&_[data-slot=button]:not([data-small])]:h-11")}>
               {meta.total > doctors.length && meta.limit < 50 ? (
                 <>
                   <Button variant="secondary" block onClick={() => setParams({ limit: Math.min(50, meta.limit + 10), page: undefined })} loading={isPending} loadingText="Loading…">
                     Show {Math.min(10, meta.total - doctors.length)} more
                   </Button>
-                  <span><span className="mono">{doctors.length}</span> of <span className="mono">{formatNumber(meta.total)}</span> doctors</span>
+                  <span><span className={mono}>{doctors.length}</span> of <span className={mono}>{formatNumber(meta.total)}</span> doctors</span>
                 </>
               ) : meta.total > doctors.length ? (
                 <div className="flex w-full items-center justify-between">
                   <Button variant="secondary" size="sm" disabled={meta.page <= 1} onClick={() => setParams({ page: meta.page - 1 })}>Previous</Button>
-                  <span className="mono">{meta.page} / {meta.totalPage}</span>
+                  <span className={mono}>{meta.page} / {meta.totalPage}</span>
                   <Button variant="secondary" size="sm" disabled={meta.page >= meta.totalPage} onClick={() => setParams({ page: meta.page + 1 })}>Next</Button>
                 </div>
               ) : (
@@ -144,7 +146,7 @@ export default function DoctorsView({ doctors, meta, filterOptions, totalDoctors
             </div>
           </>
         ) : (
-          <div className="panel">{noResults}</div>
+          <div className={panel}>{noResults}</div>
         )}
       </div>
 

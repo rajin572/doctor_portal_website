@@ -18,17 +18,17 @@ export default function Donut({ counts, size = 148, stroke = 20 }: { counts: Rec
               off += len;
               return el;
             })}
-          <text x={size / 2} y={size / 2 + 2} textAnchor="middle" style={{ font: "600 22px var(--dt-sans)", fill: "var(--color-base-color)", letterSpacing: "-.02em" }}>{formatNumber(total)}</text>
-          <text x={size / 2} y={size / 2 + 20} textAnchor="middle" style={{ font: "12px var(--dt-sans)", fill: "var(--color-lighter-color)" }}>patients</text>
+          <text x={size / 2} y={size / 2 + 2} textAnchor="middle" className="font-sans text-[22px] leading-[normal] font-semibold" style={{ fill: "var(--color-base-color)", letterSpacing: "-.02em" }}>{formatNumber(total)}</text>
+          <text x={size / 2} y={size / 2 + 20} textAnchor="middle" className="font-sans text-[12px] leading-[normal]" style={{ fill: "var(--color-lighter-color)" }}>patients</text>
         </svg>
       </div>
-      <div className="dl">
+      <div className="grid flex-1 gap-2 text-[13px]">
         {[...CONDITIONS].reverse().map((k) => (
-          <div key={k}>
-            <i style={{ background: CONDITION_META[k].color }} />
+          <div key={k} className="grid grid-cols-[10px_1fr_auto_44px] items-center gap-2">
+            <i className="size-2.5 rounded-[2px]" style={{ background: CONDITION_META[k].color }} />
             <span>{CONDITION_META[k].label}</span>
-            <span className="c">{formatNumber(counts[k])}</span>
-            <span className="p">{total ? ((counts[k] / total) * 100).toFixed(1) : "0.0"}%</span>
+            <span className="text-right text-[12.5px] font-medium tabular-nums">{formatNumber(counts[k])}</span>
+            <span className="text-right text-[12.5px] text-lighter-color tabular-nums">{total ? ((counts[k] / total) * 100).toFixed(1) : "0.0"}%</span>
           </div>
         ))}
       </div>

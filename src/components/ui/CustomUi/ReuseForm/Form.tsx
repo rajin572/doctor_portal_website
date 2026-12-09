@@ -8,7 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
 import { MultiSelect } from "./MultiSelect";
 import { FileUpload } from "./FileUpload";
 import { DatePicker } from "./ReuseDatePicker";
-import { POP_CLASS } from "../popClass";
+import { GLAB, INPUT, INPUT_BTN, INPUT_CTRL, INPUT_END, INPUT_PH, INPUT_TA, INPUT_VAL, POP_CLASS, POP_LIST, POP_LOADING, POP_SEARCH, POP_SEARCH_INPUT } from "../popClass";
+import { err, field as fieldCls, fieldLabel, hint as hintCls, ibtn, mono as monoCls, opt, optRight, popSep, spin } from "@/styles/ui";
 import { cn } from "@/lib/utils";
 
 /* Design fields (design/assets/ui.css .field/.input): label on top with an "Optional" marker for the
@@ -65,18 +66,18 @@ export function FormBase<TFieldValues extends FieldValues = FieldValues, TName e
         const controlEl = children({ ...field, id, "aria-invalid": invalid, invalid });
         const message = fieldState.error?.message;
         const below = invalid && message ? (
-          <div className="err" id={`${id}-err`} role="alert">
+          <div className={err} id={`${id}-err`} role="alert">
             <AlertCircle size={14} aria-hidden="true" />
             {message}
           </div>
         ) : hint || description ? (
-          <div className="hint" id={`${id}-hint`}>{hint ?? description}</div>
+          <div className={hintCls} id={`${id}-hint`}>{hint ?? description}</div>
         ) : null;
 
         if (horizontal || controlFirst) {
           return (
-            <div className="field">
-              <label htmlFor={id} className="flex items-center gap-2 font-medium" style={{ justifyContent: "flex-start" }}>
+            <div className={fieldCls}>
+              <label htmlFor={id} className={cn(fieldLabel, "items-center gap-2 font-medium")} style={{ justifyContent: "flex-start" }}>
                 {controlEl}
                 {label}
               </label>
@@ -85,10 +86,10 @@ export function FormBase<TFieldValues extends FieldValues = FieldValues, TName e
           );
         }
         return (
-          <div className="field">
-            <label htmlFor={id}>
+          <div className={fieldCls}>
+            <label htmlFor={id} className={fieldLabel}>
               {label}
-              {optional && <span className="opt-l">Optional</span>}
+              {optional && <span className="font-normal text-lighter-color">Optional</span>}
             </label>
             {controlEl}
             {below}
@@ -117,7 +118,7 @@ export const FormInput: FormControlFunc<{
   return (
     <FormBase {...restProps}>
       {({ invalid, ...field }) => (
-        <div className={cn("input", inputClassName)} data-invalid={invalid} data-disabled={disabled}>
+        <div className={cn(INPUT, inputClassName)} data-invalid={invalid} data-disabled={disabled}>
           {prefix}
           <input
             {...field}
@@ -128,10 +129,10 @@ export const FormInput: FormControlFunc<{
             list={list}
             autoFocus={autoFocus}
             autoComplete={autoComplete}
-            className={mono ? "mono" : undefined}
+            className={cn(INPUT_CTRL, mono && monoCls)}
             aria-describedby={describedBy(field.id, invalid)}
           />
-          {suffix && <span className="end">{suffix}</span>}
+          {suffix && <span className={INPUT_END}>{suffix}</span>}
         </div>
       )}
     </FormBase>
@@ -143,8 +144,8 @@ export const FormTextarea: FormControlFunc<{ placeholder?: string; inputClassNam
   return (
     <FormBase {...restProps}>
       {({ invalid, ...field }) => (
-        <div className={cn("input ta", inputClassName)} data-invalid={invalid} data-disabled={disabled}>
-          <textarea {...field} value={(field.value as string | undefined) ?? ""} rows={rows} placeholder={placeholder} disabled={disabled} aria-describedby={describedBy(field.id, invalid)} />
+        <div className={cn(INPUT, INPUT_TA, inputClassName)} data-invalid={invalid} data-disabled={disabled}>
+          <textarea className={cn(INPUT_CTRL, "min-h-[62px] resize-y leading-[1.45]!")} {...field} value={(field.value as string | undefined) ?? ""} rows={rows} placeholder={placeholder} disabled={disabled} aria-describedby={describedBy(field.id, invalid)} />
         </div>
       )}
     </FormBase>
@@ -157,8 +158,9 @@ export const FormPassword: FormControlFunc<{ placeholder?: string; inputClassNam
   return (
     <FormBase {...restProps}>
       {({ invalid, ...field }) => (
-        <div className={cn("input", inputClassName)} data-invalid={invalid} data-disabled={disabled}>
+        <div className={cn(INPUT, inputClassName)} data-invalid={invalid} data-disabled={disabled}>
           <input
+            className={INPUT_CTRL}
             {...field}
             value={(field.value as string | undefined) ?? ""}
             type={visible ? "text" : "password"}
@@ -168,8 +170,8 @@ export const FormPassword: FormControlFunc<{ placeholder?: string; inputClassNam
             autoComplete={autoComplete}
             aria-describedby={describedBy(field.id, invalid)}
           />
-          <span className="end">
-            <button type="button" className="ibtn" style={{ width: 28, height: 28 }} onClick={() => setVisible((v) => !v)} aria-label={visible ? "Hide password" : "Show password"} disabled={disabled}>
+          <span className={INPUT_END}>
+            <button type="button" className={ibtn} style={{ width: 28, height: 28 }} onClick={() => setVisible((v) => !v)} aria-label={visible ? "Hide password" : "Show password"} disabled={disabled}>
               {visible ? <EyeOffIcon size={16} aria-hidden="true" /> : <EyeIcon size={16} aria-hidden="true" />}
             </button>
           </span>
@@ -194,26 +196,26 @@ export const FormSelect: FormControlFunc<{ options: SelectOption[]; placeholder?
         const current = options.find((o) => o.value === value);
         if (locked) {
           return (
-            <div className="input" data-locked="true">
-              <span className="val">{lockedLabel ?? current?.label}</span>
-              <span className="end"><Lock size={14} aria-hidden="true" /></span>
+            <div className={INPUT} data-locked="true">
+              <span className={INPUT_VAL}>{lockedLabel ?? current?.label}</span>
+              <span className={INPUT_END}><Lock size={14} aria-hidden="true" /></span>
             </div>
           );
         }
         return (
           <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) onBlur(); }}>
-            <div className="input" data-open={open} data-invalid={invalid} data-disabled={disabled}>
-              <PopoverTrigger id={id} className="input-btn" disabled={disabled} aria-invalid={invalid} aria-haspopup="listbox" aria-describedby={describedBy(id, invalid)}>
-                {current ? <span className="val">{current.label}</span> : <span className="ph-t">{placeholder}</span>}
-                <span className="end"><ChevronDown size={16} aria-hidden="true" /></span>
+            <div className={INPUT} data-open={open} data-invalid={invalid} data-disabled={disabled}>
+              <PopoverTrigger id={id} className={cn(INPUT_CTRL, INPUT_BTN)} disabled={disabled} aria-invalid={invalid} aria-haspopup="listbox" aria-describedby={describedBy(id, invalid)}>
+                {current ? <span className={INPUT_VAL}>{current.label}</span> : <span className={INPUT_PH}>{placeholder}</span>}
+                <span className={INPUT_END}><ChevronDown size={16} aria-hidden="true" /></span>
               </PopoverTrigger>
             </div>
             <PopoverContent className={POP_CLASS} style={{ width: "var(--anchor-width)", minWidth: 200 }} align="start" sideOffset={6}>
-              <div className="pop-list" role="listbox">
+              <div className={POP_LIST} role="listbox">
                 {options.map((o) => (
-                  <button key={o.value} type="button" role="option" aria-selected={o.value === value} className="opt" onClick={() => { onChange(o.value); setOpen(false); }}>
+                  <button key={o.value} type="button" role="option" aria-selected={o.value === value} className={opt} onClick={() => { onChange(o.value); setOpen(false); }}>
                     {o.label}
-                    {o.value === value ? <span className="r"><Check size={15} aria-hidden="true" /></span> : o.hint ? <span className="r">{o.hint}</span> : null}
+                    {o.value === value ? <span className={optRight}><Check size={15} aria-hidden="true" /></span> : o.hint ? <span className={optRight}>{o.hint}</span> : null}
                   </button>
                 ))}
               </div>
@@ -286,16 +288,17 @@ export const FormCombobox: FormControlFunc<{
         };
         return (
           <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) { onBlur(); setQuery(""); } }}>
-            <div className="input" data-open={open} data-invalid={invalid} data-disabled={disabled}>
-              <PopoverTrigger id={id} className="input-btn" disabled={disabled} aria-invalid={invalid} aria-haspopup="listbox" aria-describedby={describedBy(id, invalid)}>
-                {label ? <span className="val">{label}</span> : <span className="ph-t">{placeholder}</span>}
-                <span className="end"><ChevronDown size={16} aria-hidden="true" /></span>
+            <div className={INPUT} data-open={open} data-invalid={invalid} data-disabled={disabled}>
+              <PopoverTrigger id={id} className={cn(INPUT_CTRL, INPUT_BTN)} disabled={disabled} aria-invalid={invalid} aria-haspopup="listbox" aria-describedby={describedBy(id, invalid)}>
+                {label ? <span className={INPUT_VAL}>{label}</span> : <span className={INPUT_PH}>{placeholder}</span>}
+                <span className={INPUT_END}><ChevronDown size={16} aria-hidden="true" /></span>
               </PopoverTrigger>
             </div>
             <PopoverContent className={POP_CLASS} style={{ width: "var(--anchor-width)", minWidth: 260 }} align="start" sideOffset={6}>
-              <div className="psearch">
+              <div className={POP_SEARCH}>
                 <Search size={15} aria-hidden="true" />
                 <input
+                  className={POP_SEARCH_INPUT}
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -308,20 +311,20 @@ export const FormCombobox: FormControlFunc<{
                   }}
                 />
               </div>
-              <div className="pop-list" role="listbox">
+              <div className={POP_LIST} role="listbox">
                 {all.map((o, i) => (
-                  <button key={o.value || "none"} type="button" role="option" aria-selected={o.value === value} className="opt" data-active={i === active} onClick={() => choose(o)}>
+                  <button key={o.value || "none"} type="button" role="option" aria-selected={o.value === value} className={opt} data-active={i === active} onClick={() => choose(o)}>
                     <span className="overflow-hidden text-ellipsis">{o.label}</span>
-                    {o.value === value ? <span className="r"><Check size={15} aria-hidden="true" /></span> : o.hint ? <span className="r">{o.hint}</span> : null}
+                    {o.value === value ? <span className={optRight}><Check size={15} aria-hidden="true" /></span> : o.hint ? <span className={optRight}>{o.hint}</span> : null}
                   </button>
                 ))}
-                {results === null && <div className="loading"><span className="spin" aria-hidden="true" />Searching…</div>}
-                {results && results.length === 0 && <div className="loading">No doctors match “{query}”.</div>}
+                {results === null && <div className={POP_LOADING}><span className={spin} aria-hidden="true" />Searching…</div>}
+                {results && results.length === 0 && <div className={POP_LOADING}>No doctors match “{query}”.</div>}
               </div>
               {footer && results && (
                 <>
-                  <div className="sep" />
-                  <div className="glab">{footer(results.length, query)}</div>
+                  <div className={popSep} />
+                  <div className={GLAB}>{footer(results.length, query)}</div>
                 </>
               )}
             </PopoverContent>

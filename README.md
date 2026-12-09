@@ -36,7 +36,7 @@ The API runs on a free Render plan, which normally stops a service after 15 quie
 | Part | What I used |
 |---|---|
 | Framework | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript |
-| UI | Tailwind CSS 4, shadcn/ui, my own reusable component set (`components/ui/CustomUi`), hand-written SVG charts (no chart library) |
+| UI | Tailwind CSS 4 (every style is a Tailwind class, shared ones in `src/styles/ui.ts`), shadcn/ui, my own reusable component set (`components/ui/CustomUi`), hand-written SVG charts (no chart library) |
 | Forms | react-hook-form + Zod (the same schemas run again in the server actions) |
 | Auth | JWT from the API, kept in an httpOnly cookie, checked by `proxy.ts` |
 | API | Express + MongoDB, see [doctor_portal_backend](https://github.com/rajin572/doctor_portal_backend) |
@@ -48,7 +48,7 @@ The API runs on a free Render plan, which normally stops a service after 15 quie
 ### What you need
 
 - Node.js 20.9 or newer, and npm
-- The API running locally. Follow the setup in [doctor_portal_backend](https://github.com/rajin572/doctor_portal_backend#2-setup-guide) first (it takes about two minutes and seeds 30 doctors and 150 patients).
+- The API running locally. Follow the setup in [doctor_portal_backend](https://github.com/rajin572/doctor_portal_backend#2-setup-guide) first (it takes about two minutes and creates your admin account).
 
 ### Steps
 
@@ -65,9 +65,10 @@ Open `.env.local` and check these values:
 | Name | What it does |
 |---|---|
 | `API_BASE_URL` | Full API address including `/api/v1`. Default `http://localhost:5000/api/v1`. Server-only, the browser never sees it |
-| `MOCK_API` | `true` answers from a small fake API inside the website, so you can look around without the backend. Keep it `false` for real use |
 | `NEXT_PUBLIC_SHOW_DEMO_CREDS` | `true` shows a demo login hint under the sign-in form |
 | `DEMO_EMAIL`, `DEMO_PASSWORD` | The email and password shown in that hint (server-only). Leave them empty to hide the hint |
+| `NEXT_PUBLIC_SITE_URL` | The public address of the site, for canonical links, the sitemap and the share image |
+| `NEXT_PUBLIC_ALLOW_INDEXING` | `true` only on the live site. Anywhere else search engines are kept out |
 
 Sign in with the admin email and password you set in the backend (`SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`).
 
@@ -82,7 +83,7 @@ Sign in with the admin email and password you set in the backend (`SEED_ADMIN_EM
 ### Deploying on Vercel
 
 1. Import this repository in Vercel. The framework is detected as Next.js.
-2. Add `API_BASE_URL=https://<your-api>/api/v1` and `MOCK_API=false`. Add the demo variables if you want the login hint.
+2. Add `API_BASE_URL=https://<your-api>/api/v1`, `NEXT_PUBLIC_SITE_URL=https://<your-site>` and, for production only, `NEXT_PUBLIC_ALLOW_INDEXING=true`. Add the demo variables if you want the login hint.
 3. Pick the Vercel region closest to the API, because every page fetch goes from the Vercel server to the API.
 
 ---
@@ -144,7 +145,8 @@ src/
     charts/              chart widgets
     shared/              sidebar, top bar, toolbar, empty state, pending bar
   hooks/                 useListNavigation (URL state + transition)
-  lib/                   fetchWithAuth, URL param parsing, the optional mock API
+  lib/                   fetchWithAuth, URL param parsing, SEO helpers (lib/seo)
+  styles/ui.ts           Tailwind class strings shared by several components
   constants/             specializations, conditions (same lists as the API)
 ```
 
@@ -196,7 +198,7 @@ The full write-up, with the `explain()` numbers and the two problems it caught, 
 
 ## 5. Visual Evidence
 
-All screenshots come from the production build running against the real API and the seeded database. Desktop is 1440 x 900 and mobile is 390 x 844.
+All screenshots come from the production build running against the real API and database. Desktop is 1440 x 900 and mobile is 390 x 844.
 
 ### Desktop
 
@@ -207,6 +209,7 @@ All screenshots come from the production build running against the real API and 
 | **Add doctor** <br> ![Doctor form](docs/screenshots/desktop-05-doctor-form.png) | **Patients with no doctor** <br> ![Unassigned patients](docs/screenshots/desktop-06-patients-unassigned.png) |
 | **Delete doctor, with the patient preview** <br> ![Delete doctor](docs/screenshots/desktop-07-delete-doctor.png) | **Critical patients** <br> ![Critical patients](docs/screenshots/desktop-08-patients-critical.png) |
 | **Edit patient** <br> ![Edit patient](docs/screenshots/desktop-09-edit-patient.png) | **Nothing found** <br> ![Empty state](docs/screenshots/desktop-10-empty.png) |
+| **Patient details, with notes** <br> ![Patient details](docs/screenshots/desktop-11-patient-details.png) | |
 
 ### Mobile
 
@@ -216,6 +219,7 @@ All screenshots come from the production build running against the real API and 
 | **Doctor detail** <br> ![Doctor detail](docs/screenshots/mobile-04-doctor-detail.png) | **Add doctor** <br> ![Doctor form](docs/screenshots/mobile-05-doctor-form.png) | **Patients with no doctor** <br> ![Unassigned patients](docs/screenshots/mobile-06-patients-unassigned.png) |
 | **Delete doctor** <br> ![Delete doctor](docs/screenshots/mobile-07-delete-doctor.png) | **Critical patients** <br> ![Critical patients](docs/screenshots/mobile-08-patients-critical.png) | **Edit patient** <br> ![Edit patient](docs/screenshots/mobile-09-edit-patient.png) |
 | **Nothing found** <br> ![Empty state](docs/screenshots/mobile-10-empty.png) | **Filters sheet** <br> ![Filters](docs/screenshots/mobile-11-filters-sheet.png) | **Navigation** <br> ![Navigation](docs/screenshots/mobile-13-navigation.png) |
+| **Patient details, with notes** <br> ![Patient details](docs/screenshots/mobile-14-patient-details.png) | | |
 
 ---
 
@@ -224,12 +228,26 @@ All screenshots come from the production build running against the real API and 
 - The API has 83 automated tests (see the backend repository).
 - I drove the whole website against the real API in a browser: sign in, dashboard, search and filters, adding, editing and deleting doctors and patients, the duplicate-email error, the delete preview, assigning and unassigning, patient details with notes, on desktop and on a 390 px phone screen.
 - I checked in the browser that no request goes from the browser to the API.
+- **Responsive:** no page scrolls sideways at 360, 390, 768, 820, 1024, 1200, 1279 or 1440 px. Between 768 and 1279 px the sidebar starts as an icon rail so toolbars and tables have room; wide tables scroll inside their own box.
+- **Keyboard and screen readers:** "Skip to content" is the first Tab stop, every control shows a focus ring, `/` jumps to search, Enter opens a row, focus stays inside every dialog and sheet and goes back to the button that opened it, and form errors are linked to their fields (`aria-invalid`, `aria-describedby`) with focus on the first one.
+- **Lighthouse** (production build, logged in, desktop preset):
+
+  | Page | Accessibility | Performance | LCP |
+  |---|---|---|---|
+  | Login | 100 | 99 | 0.9 s |
+  | Dashboard | 100 | 99 | 0.9 s |
+  | Doctors | 100 | 100 | 0.7 s |
+  | Doctor detail | 100 | 100 | 0.7 s |
+  | Patients | 100 | 100 | 0.7 s |
+
+  On the mobile preset (slow 4G and a 4x slower CPU) performance is 81 to 92. On the live site, desktop performance is 87 to 99 and best practices 100; the extra time there is the trip from Vercel to Render to Atlas on free plans.
 
 ## 7. Things to know
 
+- **SEO.** the sign-in page is the only public page, so it is the only one that can be indexed. It has a title, description, canonical link, Open Graph and Twitter tags, a share image and JSON-LD (`WebSite` and `WebApplication`). Every signed-in page is `noindex`. The site also has `robots.txt` (search and AI crawlers allowed), `sitemap.xml`, `llms.txt`, a web manifest and a favicon set. Preview and local copies send `noindex` on every response.
+- **Only real data.** if the API fails, the page shows an error with a "Try again" button. It never falls back to empty lists or made-up numbers.
 - **Free tier.** The API is on Render's free plan. It keeps itself awake by calling its own `/health` every 10 minutes, so there is no slow first page after a break. Pages still take 1 to 3 seconds because the website (Vercel), the API (Render) and the database (Atlas) are on free plans in different places.
 - **No refresh tokens.** The session lasts 1 day, and after that you sign in again.
-- **Mock API.** `src/lib/mock-api` is a small fake API I used while the backend was being built. It only runs when `MOCK_API=true`.
 
 ## 8. What I would do next
 

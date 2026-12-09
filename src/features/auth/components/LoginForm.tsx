@@ -9,6 +9,8 @@ import { AlertCircle, Clock, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormInput, FormPassword } from "@/components/ui/CustomUi/ReuseForm/Form";
 import { loginUser } from "@/service/AuthService/AuthServiceAPi";
+import { cn } from "@/lib/utils";
+import { code, form, notice as noticeCls, noticeTone } from "@/styles/ui";
 
 const loginSchema = z.object({
   email: z.string().trim().min(1, "Enter your email address.").pipe(z.email("Enter a valid email address.")),
@@ -56,30 +58,30 @@ export default function LoginForm({ next, expired, demo }: { next?: string; expi
   const Icon = notice?.kind === "warn" ? Lock : notice?.kind === "info" ? Clock : AlertCircle;
 
   return (
-    <form className="lg-box" aria-labelledby="lg-t" noValidate onSubmit={handleSubmit(onSubmit)}>
+    <form className="grid w-[360px] max-w-full gap-5 max-md:w-auto" aria-labelledby="lg-t" noValidate onSubmit={handleSubmit(onSubmit)}>
       <div>
-        <h1 id="lg-t">Sign in</h1>
-        <p className="lead">Admin access only. Use the account your clinic set up for you.</p>
+        <h1 id="lg-t" className={`m-0 font-display text-[36px] leading-[1.05] font-semibold tracking-[-0.025em]`}>Sign in</h1>
+        <p className="mx-0 mt-1 mb-0 text-lighter-color">Admin access only. Use the account your clinic set up for you.</p>
       </div>
       {notice?.kind === "info" && (
-        <div className="notice info" role="status"><Icon size={16} aria-hidden="true" /><div>{notice.node}</div></div>
+        <div className={cn(noticeCls, noticeTone.info)} role="status"><Icon size={16} aria-hidden="true" /><div>{notice.node}</div></div>
       )}
-      <div className="form">
+      <div className={form}>
         <FormInput control={control} name="email" label="Email" type="email" placeholder="you@clinic.com" autoComplete="username" disabled={busy} />
         <FormPassword control={control} name="password" label="Password" placeholder="Your password" disabled={busy} />
       </div>
       {notice && notice.kind !== "info" && (
-        <div className={`notice ${notice.kind}`} role="alert"><Icon size={16} aria-hidden="true" /><div>{notice.node}</div></div>
+        <div className={cn(noticeCls, noticeTone[notice.kind])} role="alert"><Icon size={16} aria-hidden="true" /><div>{notice.node}</div></div>
       )}
       <Button type="submit" size="lg" block loading={busy} loadingText="Signing in…" disabled={limited}>
         Sign in
       </Button>
       {demo && (
-        <div className="lg-demo">
+        <div className="flex flex-wrap gap-1.5 border-t border-line-color pt-3.5 text-[12.5px] text-lighter-color">
           <span>Demo account</span>
-          <span className="code" style={{ color: "var(--color-base-color)" }}>{demo.email}</span>
+          <span className={code} style={{ color: "var(--color-base-color)" }}>{demo.email}</span>
           <span>with password</span>
-          <span className="code" style={{ color: "var(--color-base-color)" }}>{demo.password}</span>
+          <span className={code} style={{ color: "var(--color-base-color)" }}>{demo.password}</span>
         </div>
       )}
     </form>

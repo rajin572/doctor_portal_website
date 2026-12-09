@@ -21,6 +21,12 @@ interface TrendChartProps {
   ariaLabel: string;
 }
 
+/* svg text: axis labels, end labels (lbl, lbl-strong) and the white halo behind the peak note */
+const txt = "font-sans text-[11.5px] tabular-nums fill-lighter-color";
+const lbl = "font-sans text-[12px] tabular-nums fill-lighter-color";
+const lblStrong = "font-sans text-[12px] font-medium tabular-nums fill-base-color";
+const halo = "[paint-order:stroke] stroke-white [stroke-width:4px] [stroke-linejoin:round]";
+
 const niceStep = (max: number) => {
   const raw = Math.max(max, 1) / 3;
   const p = 10 ** Math.floor(Math.log10(raw));
@@ -54,7 +60,7 @@ export default function TrendChart({ id, width: w, height: h = 236, current, pre
   const pk = peak && current.length ? { px: x(peak.index), py: y(current[peak.index]) } : null;
 
   return (
-    <svg className="chart-svg" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel}>
+    <svg className="block h-auto w-full overflow-visible" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#134e4a" stopOpacity=".16" />
@@ -64,7 +70,7 @@ export default function TrendChart({ id, width: w, height: h = 236, current, pre
       {grid.map((v) => (
         <g key={v}>
           <line x1={L} x2={w - R + 8} y1={y(v)} y2={y(v)} stroke="var(--color-line-color)" strokeWidth="1" />
-          <text x={L - 8} y={y(v) + 4} textAnchor="end">{formatNumber(v)}</text>
+          <text className={txt} x={L - 8} y={y(v) + 4} textAnchor="end">{formatNumber(v)}</text>
         </g>
       ))}
       {(bars ?? []).map((v, i) => (v > 0 ? <rect key={i} x={x(i) - bw / 2} y={y(v)} width={bw} height={y(0) - y(v)} rx="1.5" fill="var(--chart-2)" /> : null))}
@@ -77,13 +83,13 @@ export default function TrendChart({ id, width: w, height: h = 236, current, pre
         <g>
           <line x1={pk.px} x2={pk.px} y1={pk.py - 6} y2={pk.py - 14} stroke="var(--color-base-color)" strokeWidth="1" />
           <circle cx={pk.px} cy={pk.py} r="4" fill="#fff" stroke="var(--chart-1)" strokeWidth="2" />
-          <text className="lbl-strong halo" x={Math.min(Math.max(pk.px, L + 60), w - R - 60)} y={pk.py - 19} textAnchor="middle">{peak.text}</text>
+          <text className={`${lblStrong} ${halo}`} x={Math.min(Math.max(pk.px, L + 60), w - R - 60)} y={pk.py - 19} textAnchor="middle">{peak.text}</text>
         </g>
       )}
-      <text className="lbl-strong" x={lx + 10} y={ya + 4} style={{ fill: "var(--chart-1)" }}>{currentName}</text>
-      {previous?.length && yb != null ? <text className="lbl" x={lx + 10} y={yb + 4}>{compact ? "Previous" : previousName}</text> : null}
+      <text className={lblStrong} x={lx + 10} y={ya + 4} style={{ fill: "var(--chart-1)" }}>{currentName}</text>
+      {previous?.length && yb != null ? <text className={lbl} x={lx + 10} y={yb + 4}>{compact ? "Previous" : previousName}</text> : null}
       {labelIdx.map((i) => (
-        <text key={i} x={x(i)} y={h - 6} textAnchor={i === 0 ? "start" : i === current.length - 1 ? "end" : "middle"}>{labels[i]}</text>
+        <text key={i} className={txt} x={x(i)} y={h - 6} textAnchor={i === 0 ? "start" : i === current.length - 1 ? "end" : "middle"}>{labels[i]}</text>
       ))}
     </svg>
   );

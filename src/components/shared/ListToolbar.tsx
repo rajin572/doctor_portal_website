@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReusableSheet from "@/components/ui/CustomUi/ReuseableSheet";
+import { form } from "@/styles/ui";
+import { cn } from "@/lib/utils";
 import FilterChips, { type Chip } from "./FilterChips";
 
 interface ListToolbarProps {
@@ -24,17 +26,17 @@ interface ListToolbarProps {
 const ListToolbar = ({ search, filters, mobileFilters, chips, onRemoveChip, onClear }: ListToolbarProps) => {
   const [open, setOpen] = useState(false);
   return (
-    <div className="toolbar">
-      <div className="tb-row hidden md:flex">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
+      <div className="hidden flex-wrap items-center gap-2 md:flex">
         {search}
         {filters}
       </div>
-      <div className="tb-row flex-nowrap md:hidden">
+      <div className="flex flex-nowrap items-center gap-2 md:hidden">
         {search}
         <Button variant="secondary" onClick={() => setOpen(true)} aria-label={chips.length ? `Filters, ${chips.length} on` : "Filters"}>
           <SlidersHorizontal size={16} aria-hidden="true" />
           Filters
-          {chips.length > 0 && <span className="cnt">{chips.length}</span>}
+          {chips.length > 0 && <span className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-secondary-color px-[5px] text-[11.5px] font-semibold text-white tabular-nums">{chips.length}</span>}
         </Button>
       </div>
       <div className="hidden md:block">
@@ -56,7 +58,7 @@ const ListToolbar = ({ search, filters, mobileFilters, chips, onRemoveChip, onCl
           </>
         }
       >
-        <div className="form">{mobileFilters ?? filters}</div>
+        <div className={cn(form, "[&_[data-slot=fsel]]:h-11 [&_[data-slot=fsel]]:w-full [&_[data-slot=fsel]]:justify-between [&_[data-slot=fsel]>span:last-of-type]:mr-auto")}>{mobileFilters ?? filters}</div>
       </ReusableSheet>
     </div>
   );

@@ -3,6 +3,10 @@
 import React, { ChangeEvent, useCallback, useEffect, useRef } from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ibtn, kbd } from "@/styles/ui";
+
+const SEARCH =
+  "flex h-9 w-[var(--search-w,340px)] max-w-full items-center gap-2 rounded-dt border border-line-strong bg-primary-color pr-2 pl-[11px] text-[14px] whitespace-nowrap text-lighter-color transition-[border-color,box-shadow] duration-[120ms] ease-out-dt hover:not-focus-within:border-[#bdb8aa] focus-within:border-secondary-color focus-within:shadow-[0_0_0_3px_rgb(19_78_74/.16)] max-md:h-11 max-md:w-auto max-md:min-w-0 max-md:flex-1";
 
 interface ReuseSearchInputProps {
   placeholder?: string;
@@ -83,10 +87,11 @@ const ReuseSearchInput: React.FC<ReuseSearchInputProps> = ({
   };
 
   return (
-    <div className={cn("search", className)} role="search" style={width ? ({ ["--search-w" as string]: `${width}px` } as React.CSSProperties) : undefined}>
+    <div className={cn(SEARCH, className)} role="search" style={width ? ({ ["--search-w" as string]: `${width}px` } as React.CSSProperties) : undefined}>
       <Search size={16} aria-hidden="true" />
       <input
         ref={inputRef}
+        className="peer h-full min-w-0 flex-1 border-0 bg-transparent [font:inherit] text-base-color outline-none placeholder:text-placeholder placeholder:opacity-100 [&::-webkit-search-cancel-button]:hidden"
         type="search"
         placeholder={placeholder}
         defaultValue={defaultValue}
@@ -100,12 +105,12 @@ const ReuseSearchInput: React.FC<ReuseSearchInputProps> = ({
         spellCheck={false}
       />
       {/* Clear button vs "/" hint is switched in CSS (input:placeholder-shown), so typing never re-renders. */}
-      <button type="button" className="ibtn search-clear" style={{ width: 24, height: 24 }} aria-label="Clear search" onClick={clear}>
+      <button type="button" className={cn(ibtn, "peer-placeholder-shown:hidden")} style={{ width: 24, height: 24 }} aria-label="Clear search" onClick={clear}>
         <X size={14} aria-hidden="true" />
       </button>
       {shortcut && (
-        <span className="search-hint" aria-hidden="true">
-          <span className="kbd hidden md:inline">/</span>
+        <span className="peer-not-placeholder-shown:hidden" aria-hidden="true">
+          <span className={cn(kbd, "hidden md:inline")}>/</span>
         </span>
       )}
     </div>

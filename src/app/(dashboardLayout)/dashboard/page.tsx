@@ -11,6 +11,8 @@ import { fetchWithAuth } from "@/lib/fetchWraper";
 import TagTypes from "@/helpers/TagTypes";
 import { formatDate, formatShort } from "@/utils/dateFormet";
 import type { IDashboardSummary } from "@/types";
+import { mono } from "@/styles/ui";
+import { dash } from "@/features/dashboard/styles";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -28,9 +30,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const description = empty ? (
     "No data yet. The charts fill in as you add doctors and patients."
   ) : range === "12m" ? (
-    <><span className="mono">{formatDate(r.from)}</span> to <span className="mono">{formatDate(r.to)}</span></>
+    <><span className={mono}>{formatDate(r.from)}</span> to <span className={mono}>{formatDate(r.to)}</span></>
   ) : (
-    <><span className="mono">{formatShort(r.from)}</span> to <span className="mono">{formatDate(r.to)}</span>, updated at <span className="mono">{time}</span></>
+    <><span className={mono}>{formatShort(r.from)}</span> to <span className={mono}>{formatDate(r.to)}</span>, updated at <span className={mono}>{time}</span></>
   );
 
   return (
@@ -41,7 +43,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <Suspense fallback={<StatsSkeleton />}>
             <SummaryCards range={r} />
           </Suspense>
-          <div className="dash">
+          <div className={dash}>
             <Suspense fallback={<CardSkeleton span />}>
               <TrendsCard range={r} />
             </Suspense>

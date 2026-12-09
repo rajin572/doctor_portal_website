@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ReusableTable from "@/components/ui/CustomUi/ReuseableTable";
+import ReusableTable, { ROW_CRIT, ROW_FLASH } from "@/components/ui/CustomUi/ReuseableTable";
 import ReuseSearchInput from "@/components/ui/CustomUi/ReuseForm/ReuseSearchInput";
 import ReuseFilterSelect, { type FilterOption } from "@/components/ui/CustomUi/ReuseForm/ReuseFilterSelect";
 import { DateFilter } from "@/components/ui/CustomUi/ReuseForm/ReuseDatePicker";
@@ -25,6 +25,8 @@ import PatientForm from "@/features/patients/components/PatientForm";
 import PatientDetails from "@/features/patients/components/PatientDetails";
 import { PATIENT_LIST_DEFAULTS, patientListParamsSchema } from "@/features/patients/schema";
 import { removePatientFromDoctor } from "../actions/doctor.actions";
+import { cn } from "@/lib/utils";
+import { mcards, mono, mpager, panel, tbSep } from "@/styles/ui";
 import type { IDoctorDetail, IMeta, IPatient } from "@/types";
 
 const CONDITION_OPTIONS: FilterOption[] = CONDITIONS.map((c) => ({ value: c, label: CONDITION_META[c].label }));
@@ -67,10 +69,10 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
   };
 
   const header = (
-    <div className="sec-h">
+    <div className="flex items-end justify-between gap-3">
       <div>
-        <h2>Patients</h2>
-        <p>{doctor.patientCount ? <><span className="mono">{doctor.patientCount}</span> patients under {name}</> : "None yet"}</p>
+        <h2 className="m-0 font-display text-[24px] font-semibold tracking-[-0.02em]">Patients</h2>
+        <p className="mt-0.5 mb-0 text-[13px] text-lighter-color">{doctor.patientCount ? <><span className={mono}>{doctor.patientCount}</span> patients under {name}</> : "None yet"}</p>
       </div>
       <Button size="sm" onClick={() => setAdding(true)}><Plus size={14} aria-hidden="true" />Add patient</Button>
     </div>
@@ -80,9 +82,9 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
 
   if (!doctor.patientCount) {
     return (
-      <div className="grid gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {header}
-        <div className="panel">
+        <div className={panel}>
           <EmptyState
             title={`${name} has no patients yet`}
             line={`Admit a patient under this doctor, or assign one of the ${formatNumber(unassignedCount)} unassigned patients from Patients.`}
@@ -103,7 +105,7 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
   const filters = (
     <>
       <ReuseFilterSelect label="Condition" value={params.condition} options={CONDITION_OPTIONS} onChange={(v) => setParams({ condition: v })} />
-      <span className="tb-sep hidden md:block" />
+      <span className={cn(tbSep, "hidden md:block")} />
       <DateFilter label="Admitted from" value={params.from} onChange={(v) => setParams({ from: v })} />
       <DateFilter label="Admitted to" value={params.to} min={params.from} onChange={(v) => setParams({ to: v })} />
     </>
@@ -118,7 +120,7 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
   );
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       {header}
       <PendingBar pending={isPending} />
       <ListToolbar search={search} filters={filters} chips={chips.filter((c) => c.key !== "searchTerm")} onRemoveChip={(k) => setParams({ [k]: undefined })} onClear={resetFilters} />
@@ -127,7 +129,7 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
           data={patients}
           columns={columns}
           getRowKey={(p) => p._id}
-          rowClassName={(p) => [p.condition === "critical" ? "crit" : "", p._id === flashId ? "flash" : ""].join(" ")}
+          rowClassName={(p) => cn(p.condition === "critical" && ROW_CRIT, p._id === flashId && ROW_FLASH)}
           onRowClick={setViewing}
           rowLabel={(p) => `View ${p.name}`}
           pending={isPending}
@@ -144,14 +146,14 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
       <div className="md:hidden">
         {patients.length ? (
           <>
-            <div className="mcards" aria-busy={isPending || undefined}>
+            <div className={cn(mcards, "[&[aria-busy=true]>article]:opacity-55")} aria-busy={isPending || undefined}>
               {patients.map((p) => <PatientCard key={p._id} p={p} noDoctor flash={p._id === flashId} onView={setViewing} onRemove={onRemove} />)}
             </div>
-            <div className="mpager">
+            <div className={cn(mpager, "[&_[data-slot=button]:not([data-small])]:h-11")}>
               {meta.total > patients.length && meta.limit < 50 ? (
                 <>
                   <Button variant="secondary" block onClick={() => setParams({ limit: Math.min(50, meta.limit + 10), page: undefined })} loading={isPending} loadingText="Loading…">Show {Math.min(10, meta.total - patients.length)} more</Button>
-                  <span><span className="mono">{patients.length}</span> of <span className="mono">{formatNumber(meta.total)}</span> patients</span>
+                  <span><span className={mono}>{patients.length}</span> of <span className={mono}>{formatNumber(meta.total)}</span> patients</span>
                 </>
               ) : (
                 <span>All {formatNumber(meta.total)} patients shown</span>
@@ -159,7 +161,7 @@ export default function DoctorPatientsView({ doctor, patients, meta, unassignedC
             </div>
           </>
         ) : (
-          <div className="panel">{noResults}</div>
+          <div className={panel}>{noResults}</div>
         )}
       </div>
       {addForm}

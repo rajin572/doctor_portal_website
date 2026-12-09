@@ -13,6 +13,11 @@ import { ageFromDob } from "@/utils/dateFormet";
 import { doctorName } from "@/utils/getAvatar";
 import { deleteDoctor } from "../actions/doctor.actions";
 import type { IDeletePreview } from "@/types";
+import { cn } from "@/lib/utils";
+import { mono, notice, noticeTone, sk } from "@/styles/ui";
+
+const CF_LIST = "max-h-[264px] overflow-auto rounded-dt border border-line-color";
+const CF_ROW = "flex h-11 items-center gap-2.5 border-b border-line-color px-3 text-[14px] last:border-b-0 [&_[data-slot=tag]]:ml-auto";
 
 interface DeleteDoctorDialogProps {
   doctorId: string;
@@ -90,34 +95,34 @@ export default function DeleteDoctorDialog({ doctorId, name: rowName, preview: s
       size={loading || n > 0 ? "md" : "sm"}
     >
       {changed !== null && changed !== 0 && (
-        <div className="notice warn mb-3" role="status">
+        <div className={cn(notice, noticeTone.warn, "mb-3")} role="status">
           <TriangleAlert size={16} aria-hidden="true" />
           <div>{Math.abs(changed)} {Math.abs(changed) === 1 ? "patient was" : "patients were"} {changed > 0 ? "added" : "removed"} while this was open. The list and the count are up to date, check them and confirm again.</div>
         </div>
       )}
       {loading ? (
-        <div className="cf-list" aria-busy="true">
+        <div className={CF_LIST} aria-busy="true">
           {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="cf-row">
-              <span className="sk" style={{ width: 26, height: 26, borderRadius: 7 }} />
-              <span className="sk" style={{ width: 140, height: 12 }} />
-              <span className="sk" style={{ width: 70, height: 18, marginLeft: "auto" }} />
+            <div key={i} className={CF_ROW}>
+              <span className={sk} style={{ width: 26, height: 26, borderRadius: 7 }} />
+              <span className={sk} style={{ width: 140, height: 12 }} />
+              <span className={sk} style={{ width: 70, height: 18, marginLeft: "auto" }} />
             </div>
           ))}
         </div>
       ) : preview && n > 0 ? (
         <>
-          <div className="cf-list">
+          <div className={CF_LIST}>
             {preview.patients.map((p) => (
-              <Link key={p._id} href={`/patients?searchTerm=${encodeURIComponent(p.name)}`} className="cf-row" title={`Find ${p.name} in Patients`}>
+              <Link key={p._id} href={`/patients?searchTerm=${encodeURIComponent(p.name)}`} className={cn(CF_ROW, "group text-inherit no-underline outline-none hover:bg-highlight-color focus-visible:shadow-[inset_0_0_0_2px_var(--color-secondary-color)]")} title={`Find ${p.name} in Patients`}>
                 <AvatarMonogram name={p.name} size="sm" />
-                <span className="nm">{p.name}</span>
-                <span className="muted mono text-[12.5px]">{ageFromDob(p.dateOfBirth)} {GENDER_META[p.gender as keyof typeof GENDER_META]?.short}</span>
+                <span className="overflow-hidden font-medium text-ellipsis whitespace-nowrap group-hover:underline group-hover:underline-offset-[3px]">{p.name}</span>
+                <span className={cn(mono, "text-[12.5px] text-lighter-color")}>{ageFromDob(p.dateOfBirth)} {GENDER_META[p.gender as keyof typeof GENDER_META]?.short}</span>
                 <ConditionTag condition={p.condition} />
               </Link>
             ))}
           </div>
-          <p className="muted mt-2.5 mb-0 text-[13px]">
+          <p className="mt-2.5 mb-0 text-[13px] text-lighter-color">
             {n > preview.patients.length ? (
               <>
                 Showing the first {preview.patients.length}, critical first. Click a patient to find them in Patients. <b className="font-medium text-base-color">+ {n - preview.patients.length} more {n - preview.patients.length === 1 ? "patient" : "patients"}</b>

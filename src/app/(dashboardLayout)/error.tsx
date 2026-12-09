@@ -4,12 +4,14 @@ import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/shared/EmptyState";
+import { PAGE } from "@/components/ui/CustomUi/PageWraper";
+import { code, panel } from "@/styles/ui";
 
 /** Route error inside the shell: the sidebar stays, only the page area shows the error. */
 export default function PortalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main id="content" className="page">
-      <div className="panel" style={{ maxWidth: 640 }}>
+    <main id="content" data-slot="page" className={PAGE}>
+      <div className={panel} style={{ maxWidth: 640 }}>
         <EmptyState
           title="This page didn't load"
           line="The server took too long to answer. Nothing was changed. Try again, or go back to the dashboard."
@@ -24,8 +26,8 @@ export default function PortalError({ error, reset }: { error: Error & { digest?
           }
         />
         {error.digest && (
-          <div className="muted px-8 pb-6 text-[12.5px]">
-            If this keeps happening, send us reference <span className="code">{error.digest}</span>
+          <div className="px-8 pb-6 text-[12.5px] text-lighter-color">
+            If this keeps happening, send us reference <span className={code}>{error.digest}</span>
           </div>
         )}
       </div>

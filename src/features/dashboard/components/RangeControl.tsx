@@ -19,7 +19,7 @@ export default function RangeControl({ range: serverRange }: { range: TDashboard
     <>
       <PendingBar pending={isPending} label="Updating dashboard" />
       <ReusableTabs className="hidden md:inline-flex" tabs={TABS} activeTab={range} ariaLabel="Date range" onChange={(v) => setParams({ range: v })} />
-      <div className="range-m w-full md:hidden">
+      <div data-slot="range-m" className="w-full md:hidden">
         <ReuseFilterSelect className="w-full justify-between" label="Range" value={range} options={TABS} allowClear={false} onChange={(v) => v && setParams({ range: v })} />
       </div>
     </>

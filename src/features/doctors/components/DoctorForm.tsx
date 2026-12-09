@@ -14,6 +14,7 @@ import { doctorName } from "@/utils/getAvatar";
 import { doctorFormSchema, type DoctorFormValues } from "../schema";
 import { createDoctor, updateDoctor } from "../actions/doctor.actions";
 import type { IDoctor, IErrorSource } from "@/types";
+import { form, form2 } from "@/styles/ui";
 
 const SPEC_OPTIONS = SPECIALIZATIONS.map((s) => ({ value: s, label: s }));
 
@@ -66,9 +67,9 @@ export default function DoctorForm({ open, onOpenChange, doctor, hospitals = [] 
         </>
       }
     >
-      <form id="doctor-form" className="form" noValidate onSubmit={handleSubmit(onSubmit)}>
+      <form id="doctor-form" className={form} noValidate onSubmit={handleSubmit(onSubmit)}>
         <FormInput control={control} name="name" label="Full name" placeholder="e.g. Ayesha Khan" hint={`Shown as "Dr. …" everywhere. Don't type the title.`} autoFocus disabled={saving} />
-        <div className="form-2">
+        <div className={form2}>
           <FormSelect control={control} name="specialization" label="Specialization" options={SPEC_OPTIONS} placeholder="Select a specialization" disabled={saving} />
           <FormInput control={control} name="hospital" label="Hospital" placeholder="e.g. Gulshan Heart Institute" list="hospital-options" autoComplete="off" disabled={saving} />
         </div>
@@ -77,7 +78,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, hospitals = [] 
             <option key={h} value={h} />
           ))}
         </datalist>
-        <div className="form-2">
+        <div className={form2}>
           <FormInput control={control} name="phone" label="Phone" placeholder="+880 1XXX XXX XXX" mono type="tel" disabled={saving} />
           <FormInput control={control} name="email" label="Email" placeholder="name@hospital.com" type="email" disabled={saving} />
         </div>

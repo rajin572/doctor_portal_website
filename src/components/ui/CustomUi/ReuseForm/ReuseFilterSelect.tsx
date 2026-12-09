@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronUp, Search } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
-import { POP_CLASS } from "../popClass";
+import { GLAB, POP_CLASS, POP_LIST, POP_LOADING, POP_SEARCH, POP_SEARCH_INPUT } from "../popClass";
+import { fsel, fselIdle, fselLabelSet, fselSet, opt, optRight, popSep, spin } from "@/styles/ui";
 import { cn } from "@/lib/utils";
 
 export interface FilterOption {
@@ -99,11 +100,11 @@ const ReuseFilterSelect: React.FC<ReuseFilterSelectProps> = ({ label, value, val
 
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }}>
-      <PopoverTrigger className={cn("fsel", isSet && "set", className)} aria-haspopup="listbox">
+      <PopoverTrigger data-slot="fsel" className={cn(fsel, isSet ? fselSet : fselIdle, className)} aria-haspopup="listbox">
         {icon}
         {isSet ? (
           <>
-            <span className="l">{label}</span>
+            <span className={fselLabelSet}>{label}</span>
             <span className="max-w-[180px] overflow-hidden text-ellipsis">{shown ?? value}</span>
           </>
         ) : (
@@ -113,47 +114,47 @@ const ReuseFilterSelect: React.FC<ReuseFilterSelectProps> = ({ label, value, val
       </PopoverTrigger>
       <PopoverContent className={POP_CLASS} style={{ width }} align={align} sideOffset={6}>
         {searchable && (
-          <div className="psearch">
+          <div className={POP_SEARCH}>
             <Search size={15} aria-hidden="true" />
-            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} placeholder={searchable.placeholder ?? "Search"} aria-label={`Search ${label.toLowerCase()}`} />
+            <input className={POP_SEARCH_INPUT} autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} placeholder={searchable.placeholder ?? "Search"} aria-label={`Search ${label.toLowerCase()}`} />
           </div>
         )}
-        <div className="pop-list" role="listbox" aria-label={label}>
+        <div className={POP_LIST} role="listbox" aria-label={label}>
           {allowClear && isSet && (
             <>
-              <button type="button" className="opt muted" onClick={() => choose(undefined)}>
+              <button type="button" className={opt} onClick={() => choose(undefined)}>
                 Any {label.toLowerCase()}
               </button>
-              <div className="sep" />
+              <div className={popSep} />
             </>
           )}
           {searchable?.pinned?.map((o, i) => (
-            <button key={o.value} type="button" role="option" aria-selected={o.value === value} className="opt" data-active={active === i} onClick={() => choose(o.value)}>
+            <button key={o.value} type="button" role="option" aria-selected={o.value === value} className={opt} data-active={active === i} onClick={() => choose(o.value)}>
               {o.label}
-              {o.value === value && <span className="r"><Check size={15} aria-hidden="true" /></span>}
+              {o.value === value && <span className={optRight}><Check size={15} aria-hidden="true" /></span>}
             </button>
           ))}
-          {searchable?.pinned?.length ? <div className="sep" /> : null}
+          {searchable?.pinned?.length ? <div className={popSep} /> : null}
           {loading && results === null ? (
-            <div className="loading"><span className="spin" aria-hidden="true" />Searching…</div>
+            <div className={POP_LOADING}><span className={spin} aria-hidden="true" />Searching…</div>
           ) : (
             (searchable ? results ?? [] : options).map((o, idx) => {
               const i = idx + (searchable?.pinned?.length ?? 0);
               const text = o.text ?? (typeof o.label === "string" ? o.label : "");
               return (
-                <button key={o.value} type="button" role="option" aria-selected={o.value === value} className="opt" data-active={searchable ? active === i : undefined} onClick={() => choose(o.value)}>
+                <button key={o.value} type="button" role="option" aria-selected={o.value === value} className={opt} data-active={searchable ? active === i : undefined} onClick={() => choose(o.value)}>
                   <span className="overflow-hidden text-ellipsis">{searchable && text ? highlight(text, query) : o.label}</span>
-                  {o.value === value ? <span className="r"><Check size={15} aria-hidden="true" /></span> : o.hint ? <span className="r">{o.hint}</span> : null}
+                  {o.value === value ? <span className={optRight}><Check size={15} aria-hidden="true" /></span> : o.hint ? <span className={optRight}>{o.hint}</span> : null}
                 </button>
               );
             })
           )}
-          {searchable && results && results.length === 0 && !loading && <div className="loading">No doctors match “{query}”.</div>}
+          {searchable && results && results.length === 0 && !loading && <div className={POP_LOADING}>No doctors match “{query}”.</div>}
         </div>
         {searchable?.footer && results && (
           <>
-            <div className="sep" />
-            <div className="glab">{searchable.footer(results.length, query)}</div>
+            <div className={popSep} />
+            <div className={GLAB}>{searchable.footer(results.length, query)}</div>
           </>
         )}
       </PopoverContent>

@@ -18,6 +18,7 @@ import { patientCreateSchema, patientFormSchema, type PatientFormValues } from "
 import { createPatient, updatePatient } from "../actions/patient.actions";
 import { addPatientToDoctor } from "@/features/doctors/actions/doctor.actions";
 import type { IErrorSource, IPatient } from "@/types";
+import { form, form2 } from "@/styles/ui";
 
 export type PatientFormMode = "create" | "edit" | "assign";
 
@@ -117,16 +118,16 @@ export default function PatientForm({ open, onOpenChange, mode, patient, lockedD
   );
 
   const fields = (
-    <form id="patient-form" className="form" noValidate onSubmit={handleSubmit(onSubmit)}>
+    <form id="patient-form" className={form} noValidate onSubmit={handleSubmit(onSubmit)}>
       {mode === "assign" && doctorField}
-      <div className="form-2">
+      <div className={form2}>
         <FormInput control={control} name="name" label="Full name" placeholder="e.g. Rina Akter" autoFocus={mode === "create"} disabled={saving} />
         <FormDatePicker control={control} name="dateOfBirth" label="Date of birth" placeholder="DD Mon YYYY" disabled={saving} />
         <FormSelect control={control} name="gender" label="Gender" options={GENDER_OPTIONS} placeholder="Select" disabled={saving} />
         <FormInput control={control} name="phone" label="Phone" placeholder="+880 1XXX XXX XXX" mono type="tel" disabled={saving} />
       </div>
       <FormInput control={control} name="email" label="Email" optional placeholder="name@example.com" type="email" disabled={saving} />
-      <div className="form-2">
+      <div className={form2}>
         <FormSelect control={control} name="condition" label="Condition" options={CONDITION_OPTIONS} placeholder="Select" disabled={saving} />
         <FormDatePicker control={control} name="admissionDate" label="Admission date" disabled={saving} />
       </div>
