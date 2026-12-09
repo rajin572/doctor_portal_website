@@ -26,8 +26,8 @@ Everything works on phones too. Tables turn into cards, filters open in a bottom
 |---|---|
 | Website | https://doctor-portal-website.vercel.app |
 | API | https://doctor-portal-backend-8wtw.onrender.com |
-| Admin email | `din.islam.rajin572@gmail.com` |
-| Admin password | `Admin572@` |
+| Demo admin email | `demo@doctortracker.dev` |
+| Demo admin password | Shown under the form on the sign-in page |
 
 The API runs on a free Render plan, which normally stops a service after 15 quiet minutes. To avoid the slow first request that causes, the API calls its own `/health` every 10 minutes, so it stays awake.
 
