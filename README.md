@@ -24,8 +24,8 @@ Everything works on phones too. Tables turn into cards, filters open in a bottom
 
 | | |
 |---|---|
-| Website | `<add the Vercel link here>` |
-| API | `<add the Render link here>` |
+| Website | https://doctor-portal-website.vercel.app |
+| API | https://doctor-portal-backend-8wtw.onrender.com |
 | Admin email | `din.islam.rajin572@gmail.com` |
 | Admin password | `Admin572@` |
 
