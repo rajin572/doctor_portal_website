@@ -29,7 +29,7 @@ Everything works on phones too. Tables turn into cards, filters open in a bottom
 | Admin email | `din.islam.rajin572@gmail.com` |
 | Admin password | `Admin572@` |
 
-The API runs on a free Render plan. If nobody used it for a while it goes to sleep, so the **first page can take around 30 to 50 seconds**. After that it is fast.
+The API runs on a free Render plan, which normally stops a service after 15 quiet minutes. To avoid the slow first request that causes, the API calls its own `/health` every 10 minutes, so it stays awake.
 
 ### Tech stack
 
@@ -227,7 +227,7 @@ All screenshots come from the production build running against the real API and 
 
 ## 7. Things to know
 
-- **Free tier.** The API on Render sleeps after a quiet period, so the first page after a break is slow.
+- **Free tier.** The API is on Render's free plan. It keeps itself awake by calling its own `/health` every 10 minutes, so there is no slow first page after a break. Pages still take 1 to 3 seconds because the website (Vercel), the API (Render) and the database (Atlas) are on free plans in different places.
 - **No refresh tokens.** The session lasts 1 day, and after that you sign in again.
 - **Mock API.** `src/lib/mock-api` is a small fake API I used while the backend was being built. It only runs when `MOCK_API=true`.
 
