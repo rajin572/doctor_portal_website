@@ -45,5 +45,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|images/|data/|.*\.(?:png|jpg|jpeg|svg|webp|ico|txt)$).*)"],
+  // Public files stay outside the guard: assets, icons, robots.txt, llms.txt, sitemap.xml, the manifest and share images.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|opengraph-image|twitter-image|.*\\.(?:png|jpg|jpeg|svg|webp|ico|txt|xml|webmanifest)$).*)"],
 };
