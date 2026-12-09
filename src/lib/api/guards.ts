@@ -9,6 +9,16 @@ export const readOrRedirect = <T,>(res: IApiResponse<T>, opts: { notFoundOn404?:
   return res;
 };
 
+/**
+ * For page data that must come from the API: any failure that is not a 401 (or a 404 with notFoundOn404) throws,
+ * so the route's error page shows. The page never falls back to empty or made-up data.
+ */
+export const readOrThrow = <T,>(res: IApiResponse<T>, opts: { notFoundOn404?: boolean } = {}): IApiResponse<T> & { data: T } => {
+  readOrRedirect(res, opts);
+  if (!res.success || res.data == null) throw new Error(res.message || "The server didn't answer.");
+  return res as IApiResponse<T> & { data: T };
+};
+
 /** For server actions: same 401 rule, otherwise hand the envelope back to tryCatchWrapper. */
 export const actionResult = <T,>(res: IApiResponse<T>) => {
   if (res.status === 401) redirect("/login?expired=1");

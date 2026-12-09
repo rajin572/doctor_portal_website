@@ -1,14 +1,14 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { fetchWithAuth } from "@/lib/fetchWraper";
-import { readOrRedirect } from "@/lib/api/guards";
+import { readOrThrow } from "@/lib/api/guards";
 import TagTypes from "@/helpers/TagTypes";
 import type { IDoctor, IPatient } from "@/types";
 import type { PatientListParams } from "../schema";
 
 export const getPatients = async (params: PatientListParams) => {
   const tz = (await cookies()).get("tz")?.value ?? "UTC";
-  return readOrRedirect(await fetchWithAuth<IPatient[]>("/patients", { query: { ...params, tz }, tags: [TagTypes.patients] }));
+  return readOrThrow(await fetchWithAuth<IPatient[]>("/patients", { query: { ...params, tz }, tags: [TagTypes.patients] }));
 };
 
 /** Name of the doctor in the ?doctor= filter, for the trigger label and chips. */

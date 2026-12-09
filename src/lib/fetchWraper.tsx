@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { AUTH_COOKIE } from "./authCookie";
-import { getApiBaseUrl, isMockApi } from "@/helpers/config/envConfig";
+import { getApiBaseUrl } from "@/helpers/config/envConfig";
 import type { IApiResponse } from "@/types";
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -43,13 +43,11 @@ export const fetchWithAuth = async <T,>(path: string, options: FetchOptions = {}
   const { method = "GET", query, body, tags, headers = {} } = options;
   const token = options.token !== undefined ? options.token : (await cookies()).get(AUTH_COOKIE)?.value;
 
-  if (isMockApi()) {
-    const { handleMockRequest } = await import("./mock-api/router");
-    return handleMockRequest<T>({ method, path, query: query ?? {}, body, token: token ?? null });
-  }
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl) return { ...networkError<T>(), message: "API_BASE_URL is not set." };
 
   try {
-    const response = await fetch(`${getApiBaseUrl()}${path}${buildQuery(query)}`, {
+    const response = await fetch(`${baseUrl}${path}${buildQuery(query)}`, {
       method,
       headers: {
         "Content-Type": "application/json",
