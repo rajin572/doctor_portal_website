@@ -23,11 +23,12 @@ export const resolveRange = async (range: TDashboardRange) => {
   return { from: fromDate.toISOString().slice(0, 10), to, tz, granularity: def.granularity, def };
 };
 
-export const getSummary = async (r: { from: string; to: string; tz: string }) =>
-  readOrRedirect(await fetchWithAuth<IDashboardSummary>("/dashboard/summary", { query: r, tags: [TagTypes.dashboard] }));
+/* The API rejects unknown query keys (filters are whitelisted), so send only what each endpoint takes. */
+export const getSummary = async ({ from, to, tz }: { from: string; to: string; tz: string }) =>
+  readOrRedirect(await fetchWithAuth<IDashboardSummary>("/dashboard/summary", { query: { from, to, tz }, tags: [TagTypes.dashboard] }));
 
-export const getTrends = async (r: { from: string; to: string; tz: string; granularity: string }) =>
-  readOrRedirect(await fetchWithAuth<ITrendPoint[]>("/dashboard/trends", { query: r, tags: [TagTypes.dashboard] }));
+export const getTrends = async ({ from, to, tz, granularity }: { from: string; to: string; tz: string; granularity: string }) =>
+  readOrRedirect(await fetchWithAuth<ITrendPoint[]>("/dashboard/trends", { query: { from, to, tz, granularity }, tags: [TagTypes.dashboard] }));
 
 export const getPatientsPerDoctor = async () =>
   readOrRedirect(await fetchWithAuth<IPatientsPerDoctorItem[]>("/dashboard/patients-per-doctor", { query: { limit: 10 }, tags: [TagTypes.dashboard] }));
